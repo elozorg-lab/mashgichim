@@ -198,7 +198,7 @@ main{padding:0 max(2vw,16px) 28px}
    <div class="seg" id="views2">
     <button data-v="need">ממתינים לשיבוץ</button><button data-v="sug">הצעת משגיח</button><button data-v="free">זמינים</button><button data-v="busy">משובצים</button>
    </div>
-   <div class="impw hide" id="impw"><input id="imp" type="search" placeholder="יבואן (לא חובה) - הקלד או בחר" autocomplete="off"><div class="impdd hide" id="impdd"></div></div>
+   <div class="impw hide" id="impw"><input id="imp" type="search" placeholder="מפעל (לא חובה) - הקלד או בחר" autocomplete="off"><div class="impdd hide" id="impdd"></div></div>
    <input id="q" type="search" placeholder="חיפוש: מפעל, יבואן, VS">
    <select id="fm"><option value="">כל המשגיחים</option></select>
    <div class="rbar hide" id="rbar">
@@ -329,15 +329,15 @@ async function loadNames(){
   let rows=[];
   if(LOCAL)rows=window.LOCAL_TRIPS;
   else for(let p=0;;p++){
-    const {data,error}=await sb.from('trips').select('vs,mashgichim,importer,factory,start_date,end_date,status_override').range(p*1000,p*1000+999);
+    const {data,error}=await sb.from('trips').select('vs,mashgichim,importer,factory,country,start_date,end_date,status_override').range(p*1000,p*1000+999);
     if(error)break;rows.push(...data);if(data.length<1000)break;
   }
   S.hist=rows.map(normT);
   const set=new Set();S.hist.forEach(t=>t.mashgichim.forEach(n=>set.add(n)));
   S.allNames=[...set].sort((a,b)=>a.localeCompare(b,'he'));fillMash();
-  // importers with trip counts, most frequent first (for the importer picker)
-  const ic=new Map();S.hist.forEach(t=>{const x=(t.importer||'').trim();if(x)ic.set(x,(ic.get(x)||0)+1)});
-  S.imps=[...ic].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'he'));
+  // factories with trip counts + country/importer, most frequent first (for the factory picker)
+  const ic=new Map();S.hist.forEach(t=>{const x=(t.factory||'').trim();if(!x)return;const e=ic.get(x)||ic.set(x,{n:0,sub:''}).get(x);e.n++;if(!e.sub)e.sub=[t.country,t.importer].filter(Boolean).join(' · ')});
+  S.imps=[...ic].map(([x,e])=>[x,e.n,e.sub]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
 }
 function fillMash(){
   const set=new Set(S.allNames);S.trips.forEach(t=>(t.mashgichim||[]).forEach(n=>set.add(n)));
@@ -428,7 +428,7 @@ function renderSug(a,b,rangeTxt,busy){
   for(const t of H2){if(status(t)==='canc')continue;
     for(const n of t.mashgichim||[]){const e=ex.get(n)||ex.set(n,{imp:0,all:0,last:'',lastImp:''}).get(n);
       e.all++;if(t.start_date>e.last)e.last=t.start_date;
-      if(ik&&impKey(t.importer).includes(ik)){e.imp++;if(t.start_date>e.lastImp)e.lastImp=t.start_date}}}
+      if(ik&&impKey(t.factory).includes(ik)){e.imp++;if(t.start_date>e.lastImp)e.lastImp=t.start_date}}}
   const pool=new Set([...S.allNames,...ex.keys()]);
   const list=[...pool].map(n=>{const ts=busy.get(n)||[];
     let fd=0;for(let i=0;i<days;i++){const d=ymd(add(parse(a),i));if(!ts.some(t=>onDay(t,d)))fd++}
@@ -437,19 +437,19 @@ function renderSug(a,b,rangeTxt,busy){
   // rank: fully free first, then importer experience, then free days, then overall experience
   list.sort((x,y)=>(y.full-x.full)||(y.imp-x.imp)||(y.fd-x.fd)||(y.all-x.all)||x.n.localeCompare(y.n,'he'));
   const chip=x=>{const cls=x.full?(x.imp?'exp':''):x.fd?'part':'bz';
-    const st=x.full?'<span class="fr">פנוי בכל הטווח</span>':x.fd?`<span class="fr" style="color:var(--act)">פנוי ${x.fd} מתוך ${days} ימים</span>`:`<span class="bzt">תפוס: ${esc([...new Set(x.ts.map(t=>t.importer||t.factory||t.vs))].slice(0,2).join(', '))}</span>`;
+    const st=x.full?'<span class="fr">פנוי בכל הטווח</span>':x.fd?`<span class="fr" style="color:var(--act)">פנוי ${x.fd} מתוך ${days} ימים</span>`:`<span class="bzt">תפוס: ${esc([...new Set(x.ts.map(t=>t.factory||t.importer||t.vs))].slice(0,2).join(', '))}</span>`;
     return `<div class="fchip ${cls}"><b>${esc(x.n)}</b>${st}
-      ${ik?`<span class="${x.imp?'ex':''}">${x.imp?`היה אצל היבואן ${x.imp} פעמים · אחרון ${esc(fmtY(x.lastImp))}`:'לא היה אצל היבואן הזה'}</span>`:''}
+      ${ik?`<span class="${x.imp?'ex':''}">${x.imp?`היה במפעל ${x.imp} פעמים · אחרון ${esc(fmtY(x.lastImp))}`:'לא היה במפעל הזה'}</span>`:''}
       <span>${x.all} נסיעות במאגר${x.last?' · אחרונה '+esc(fmtY(x.last)):''}</span></div>`};
   const top=list.filter(x=>x.full&&x.imp),free=list.filter(x=>x.full&&!x.imp),part=list.filter(x=>!x.full&&x.fd),bz=list.filter(x=>!x.fd&&x.imp);
   const sec=(h,arr,empty)=>`<h3 style="margin:8px 0 0">${h} (${arr.length})</h3>${arr.length?`<div class="chips">${arr.map(chip).join('')}</div>`:`<div class="empty">${empty}</div>`}`;
   $('main').innerHTML=`<div class="rv">
-    <div class="sum"><h2>מי מתאים?</h2><span>${rangeTxt} · ${days} ימים</span>${S.imp?`<span>יבואן: ${esc(S.imp)}</span>`:'<span style="color:var(--mut)">הקלד יבואן למעלה כדי לראות מי כבר עבד אצלו</span>'}</div>
-    ${ik?sec('מומלצים: פנויים וכבר היו אצל היבואן',top,'אין משגיח פנוי שהיה אצל היבואן הזה'):''}
-    ${sec(ik?'פנויים, בלי ניסיון אצל היבואן':'פנויים בכל הטווח',free,'אין')}
+    <div class="sum"><h2>מי מתאים?</h2><span>${rangeTxt} · ${days} ימים</span>${S.imp?`<span>מפעל: ${esc(S.imp)}</span>`:'<span style="color:var(--mut)">בחר מפעל למעלה כדי לראות מי כבר היה בו</span>'}</div>
+    ${ik?sec('מומלצים: פנויים וכבר היו במפעל',top,'אין משגיח פנוי שכבר היה במפעל הזה'):''}
+    ${sec(ik?'פנויים, בלי ניסיון במפעל':'פנויים בכל הטווח',free,'אין')}
     ${sec('פנויים בחלק מהימים',part,'אין')}
-    ${ik&&bz.length?sec('מכירים את היבואן אבל תפוסים',bz,''):''}
-    <div style="color:var(--mut);font-size:13px">הדירוג: פנוי בכל הטווח, אחר כך מספר הפעמים אצל היבואן, ימים פנויים וניסיון כללי. ההיסטוריה מכל ${(S.hist||[]).length} הנסיעות במאגר.</div></div>`;
+    ${ik&&bz.length?sec('מכירים את המפעל אבל תפוסים',bz,''):''}
+    <div style="color:var(--mut);font-size:13px">הדירוג: פנוי בכל הטווח, אחר כך מספר הפעמים במפעל, ימים פנויים וניסיון כללי. ההיסטוריה מכל ${(S.hist||[]).length} הנסיעות במאגר.</div></div>`;
 }
 
 // ---------- range tabs: available / assigned ----------
@@ -604,7 +604,7 @@ document.addEventListener('keydown',e=>{
 // ---------- events ----------
 $('main').addEventListener('click',e=>{
   const k=e.target.closest('[data-go]');if(k){S.rf=k.dataset.a;S.rt=k.dataset.b;S.sec='asg';S.aview=k.dataset.go;S.m='';save();go();return}
-  const sg=e.target.closest('[data-sug]');if(sg){e.preventDefault();const t=S.trips.find(x=>x.vs===sg.dataset.sug);if(t){S.rf=t.start_date;S.rt=t.end_date||t.start_date;S.imp=(t.importer||'').trim();$('imp').value=S.imp;S.sec='asg';S.aview='sug';save();go()}return}
+  const sg=e.target.closest('[data-sug]');if(sg){e.preventDefault();const t=S.trips.find(x=>x.vs===sg.dataset.sug);if(t){S.rf=t.start_date;S.rt=t.end_date||t.start_date;S.imp=(t.factory||'').trim();$('imp').value=S.imp;S.sec='asg';S.aview='sug';save();go()}return}
   const b=e.target.closest('[data-vs]');if(b){openTrip(b.dataset.vs);return}
   const mm=e.target.closest('[data-m]');if(mm){S.m=mm.dataset.m;$('fm').value=S.m;S.date=parse(mm.dataset.d);S.view='day';save();go();return}
   const m=e.target.closest('.more,.cell,[data-day]');if(m){S.date=parse(m.dataset.d||m.dataset.day);S.view='day';save();go()}
@@ -625,7 +625,7 @@ let impSel=-1;
 function impList(){
   const k=impKey($('imp').value),dd=$('impdd');
   const m=(S.imps||[]).filter(([x])=>!k||impKey(x).includes(k)).slice(0,40);impSel=-1;
-  dd.innerHTML=m.length?m.map(([x,n])=>`<div data-imp="${esc(x)}">${esc(x)}<span>${n} נסיעות</span></div>`).join(''):`<div class="none">${S.imps?'לא נמצא יבואן כזה':'טוען רשימת יבואנים…'}</div>`;
+  dd.innerHTML=m.length?m.map(([x,n,sub])=>`<div data-imp="${esc(x)}"><b style="font-weight:500">${esc(x)}<small style="display:block;color:var(--mut);font-weight:400">${esc(sub||'')}</small></b><span>${n} נסיעות</span></div>`).join(''):`<div class="none">${S.imps?'לא נמצא מפעל כזה':'טוען רשימת מפעלים…'}</div>`;
   dd.classList.remove('hide');
 }
 function impPick(x){$('imp').value=x;S.imp=x;$('impdd').classList.add('hide');render()}
