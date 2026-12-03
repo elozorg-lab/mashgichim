@@ -84,6 +84,24 @@ main{padding:0 max(2vw,12px) 24px}
 .dayv .dhead h2{margin:0;font-size:28px}
 .dayv .list{padding:0;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .empty{color:var(--mut);padding:20px 4px}
+/* range tabs */
+.rbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;width:100%}
+.rbar label{display:flex;gap:6px;align-items:center;color:var(--mut);font-size:14px}
+.rv{display:grid;gap:12px;padding-top:12px}
+.rv .sum{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+.rv .sum h2{margin:0;font-size:26px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.fchip{background:var(--card);border:1px solid var(--line);border-inline-start:5px solid var(--done);border-radius:8px;padding:8px 12px;min-width:150px;display:grid;gap:1px}
+.fchip b{font-size:15px}.fchip span{font-size:12.5px;color:var(--mut)}
+.fchip.part{border-inline-start-color:var(--act)}
+.tbl{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tbl th,.tbl td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+.tbl th{background:var(--other);font-size:13px;color:var(--mut);font-weight:600;position:sticky;top:0}
+.tbl td.n{font-weight:600;white-space:nowrap}
+.tbl td.d{white-space:nowrap}
+.tbl tr.first td{border-top:2px solid var(--line)}
+.tbl a,.tbl .lk{color:var(--acc);background:none;border:0;padding:0;text-align:start;cursor:pointer}
+.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-inline-end:5px}
 /* drawer */
 #dlg{position:fixed;inset:0;background:rgb(0 0 0/.35);display:flex;justify-content:flex-start;z-index:20}
 #dlg .pane{background:var(--card);width:min(420px,100%);height:100%;overflow:auto;padding:20px;display:grid;gap:12px;align-content:start;box-shadow:0 0 30px rgb(0 0 0/.25)}
@@ -120,8 +138,16 @@ main{padding:0 max(2vw,12px) 24px}
   <div class="seg" id="views">
    <button data-v="month">חודש</button><button data-v="week">שבוע</button><button data-v="day">יום</button>
   </div>
+  <div class="seg" id="views2">
+   <button data-v="free">זמינים לשיבוץ</button><button data-v="busy">משובצים</button>
+  </div>
   <input id="q" type="search" placeholder="חיפוש: מפעל, יבואן, VS">
   <select id="fm"><option value="">כל המשגיחים</option></select>
+  <div class="rbar hide" id="rbar">
+   <label>מתאריך <input type="date" id="rf"></label>
+   <label>עד תאריך <input type="date" id="rt"></label>
+   <button class="btn" data-r="0">היום</button><button class="btn" data-r="6">שבוע</button><button class="btn" data-r="30">חודש</button>
+  </div>
  </header>
  <div class="legend">
   <span><i class="s-un"></i>לא שובץ משגיח</span>
@@ -188,6 +214,10 @@ function hebEvents(from,to){
 // ---------- state ----------
 const S={view:'month',date:new Date(),trips:[],loaded:'',q:'',m:''};
 try{const v=localStorage.getItem('mv');if(v)S.view=v}catch(e){}
+S.rf=todayS();S.rt=ymd(add(new Date(),6));S.allNames=[];
+const RV=v=>v==='free'||v==='busy';
+const overlap=(t,a,b)=>t.start_date&&t.start_date<=b&&(t.end_date||t.start_date)>=a;
+const fmtY=s=>{if(!s)return '—';const d=parse(s);return `${d.getDate()}/${d.getMonth()+1}/${String(d.getFullYear()).slice(2)}`};
 // status by date: not started yet = planned; from the first day on, every day of the trip = active; after the end = done.
 // manual override counts only for "cancelled" and "done" (planned/active always follow the dates).
 function status(t){
@@ -211,12 +241,16 @@ const sortT=(a,b)=>(a.start_date<b.start_date?-1:a.start_date>b.start_date?1:(b.
 function range(){
   if(S.view==='month'){const f=sunday(new Date(S.date.getFullYear(),S.date.getMonth(),1));return [f,add(f,41)]}
   if(S.view==='week'){const f=sunday(S.date);return [f,add(f,6)]}
+  if(RV(S.view))return [parse(S.rf),parse(S.rt)];
   return [S.date,S.date];
 }
+// one spelling per mashgiach: drop titles and " - city" suffixes, so the same person is not counted twice
+const cleanName=n=>String(n||'').replace(/^(הגאון\s+)?(הרה"ג\s+ר'|הרה"ג|הר"ר|הרב|ר')\s+/,'').replace(/\s+-\s+.*$/,'').replace(/\s+/g,' ').trim();
+const normT=t=>({...t,mashgichim:[...new Set((t.mashgichim||[]).map(cleanName).filter(Boolean))]});
 async function load(force){
   const [f,t]=range();const a=ymd(add(f,-40)),b=ymd(add(t,40));
   if(!force&&S.loaded&&S.loaded[0]<=ymd(f)&&S.loaded[1]>=ymd(t))return;
-  if(LOCAL){S.trips=window.LOCAL_TRIPS.map(x=>({...x,...localEdits()[x.vs]}));S.loaded=['0000','9999'];fillMash();return}
+  if(LOCAL){S.trips=window.LOCAL_TRIPS.map(x=>normT({...x,...localEdits()[x.vs]}));S.loaded=['0000','9999'];fillMash();return}
   $('sync').textContent='טוען…';
   const rows=[];
   for(let p=0;;p++){
@@ -224,19 +258,33 @@ async function load(force){
     if(error){$('sync').textContent='שגיאה בטעינה: '+error.message;return}
     rows.push(...data);if(data.length<1000)break;
   }
-  S.trips=rows;S.loaded=[a,b];fillMash();
+  S.trips=rows.map(normT);S.loaded=[a,b];fillMash();
   $('sync').textContent='עודכן '+new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
 }
 function localEdits(){try{return JSON.parse(localStorage.getItem('medits')||'{}')}catch(e){return {}}}
+// every mashgiach that ever appeared in the database = the pool for "available"
+async function loadNames(){
+  const set=new Set();
+  if(LOCAL)window.LOCAL_TRIPS.forEach(t=>(t.mashgichim||[]).forEach(n=>set.add(cleanName(n))));
+  else for(let p=0;;p++){
+    const {data,error}=await sb.from('trips').select('mashgichim').range(p*1000,p*1000+999);
+    if(error)break;data.forEach(r=>(r.mashgichim||[]).forEach(n=>set.add(cleanName(n))));if(data.length<1000)break;
+  }
+  S.allNames=[...set].sort((a,b)=>a.localeCompare(b,'he'));fillMash();
+}
 function fillMash(){
-  const set=new Set();S.trips.forEach(t=>(t.mashgichim||[]).forEach(n=>set.add(n)));
+  const set=new Set(S.allNames);S.trips.forEach(t=>(t.mashgichim||[]).forEach(n=>set.add(n)));
   const cur=S.m,sel=$('fm');
   sel.innerHTML='<option value="">כל המשגיחים</option>'+[...set].sort((a,b)=>a.localeCompare(b,'he')).map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('');
 }
 
 // ---------- render ----------
 function render(){
-  document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
+  document.querySelectorAll('#views button,#views2 button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
+  const rv=RV(S.view);
+  document.querySelector('.nav').classList.toggle('hide',rv);$('rbar').classList.toggle('hide',!rv);
+  document.querySelector('.legend').classList.toggle('hide',rv);$('fm').classList.toggle('hide',S.view==='free');
+  if(rv){renderRange();return}
   const U={month:['חודש קודם','חודש הבא'],week:['שבוע קודם','שבוע הבא'],day:['יום קודם','יום הבא']}[S.view];
   $('prev').textContent='→ '+U[0];$('next').textContent=U[1]+' ←';
   const d=S.date;
@@ -258,6 +306,54 @@ function render(){
   }
 }
 function tagsHtml(list){return (list||[]).map(x=>`<div class="tag ${x.cls}">${esc(x.txt)}</div>`).join('')}
+
+// ---------- range tabs: available / assigned ----------
+function renderRange(){
+  let a=S.rf,b=S.rt;if(b<a)[a,b]=[b,a];
+  $('rf').value=S.rf;$('rt').value=S.rt;
+  const rangeTxt=a===b?fmtY(a):`${fmtY(a)} – ${fmtY(b)}`;
+  const q=S.q.trim().toLowerCase();
+  const inR=S.trips.filter(t=>overlap(t,a,b)&&status(t)!=='canc');
+  // per mashgiach: trips that touch the range
+  const busy=new Map();
+  inR.forEach(t=>(t.mashgichim||[]).forEach(n=>{(busy.get(n)||busy.set(n,[]).get(n)).push(t)}));
+  if(S.view==='free'){
+    $('title').textContent='משגיחים זמינים לשיבוץ';$('htitle').textContent=rangeTxt;
+    const all=new Set([...S.allNames,...S.trips.flatMap(t=>t.mashgichim||[])]);
+    const days=Math.round((parse(b)-parse(a))/864e5)+1;
+    const free=[],part=[];
+    for(const n of [...all].sort((x,y)=>x.localeCompare(y,'he'))){
+      if(q&&!n.toLowerCase().includes(q))continue;
+      const ts=busy.get(n);
+      if(!ts){free.push(n);continue}
+      // free days inside the range
+      let fd=0;for(let i=0;i<days;i++){const d=ymd(add(parse(a),i));if(!ts.some(t=>onDay(t,d)))fd++}
+      if(fd)part.push({n,fd,ts});
+    }
+    const nextTrip=n=>S.trips.filter(t=>(t.mashgichim||[]).includes(n)&&t.start_date>b&&status(t)!=='canc').sort(sortT)[0];
+    const fchip=n=>{const nx=nextTrip(n);return `<div class="fchip"><b>${esc(n)}</b><span>${nx?'נסיעה הבאה: '+esc(fmtY(nx.start_date)):'אין נסיעה מתוכננת'}</span></div>`};
+    $('main').innerHTML=`<div class="rv">
+      <div class="sum"><h2>${free.length} זמינים בכל הטווח</h2><span>${rangeTxt}</span>${part.length?`<span>${part.length} זמינים בחלק מהימים</span>`:''}</div>
+      <div class="chips">${free.map(fchip).join('')||'<div class="empty">אין משגיח פנוי בכל הטווח</div>'}</div>
+      ${part.length?`<h3 style="margin:8px 0 0">זמינים בחלק מהימים</h3><div class="chips">${part.map(x=>`<div class="fchip part"><b>${esc(x.n)}</b><span>${x.fd} ימים פנויים · משובץ: ${x.ts.map(t=>esc(fmtY(t.start_date)+'–'+fmtY(t.end_date||t.start_date))).join(', ')}</span></div>`).join('')}</div>`:''}
+      <div style="color:var(--mut);font-size:13px">רשימת המשגיחים נלקחת מכל השיבוצים השמורים במאגר (${all.size} משגיחים).</div></div>`;
+    return;
+  }
+  // assigned
+  $('title').textContent='משגיחים משובצים';$('htitle').textContent=rangeTxt;
+  let names=[...busy.keys()].filter(n=>!S.m||n===S.m).sort((x,y)=>x.localeCompare(y,'he'));
+  const rows=[];
+  for(const n of names){
+    const ts=busy.get(n).filter(t=>!q||[n,t.vs,t.factory,t.importer,t.country].join(' ').toLowerCase().includes(q)).sort(sortT);
+    ts.forEach((t,i)=>rows.push({n,t,first:i===0,span:ts.length}));
+  }
+  const un=inR.filter(t=>!(t.mashgichim||[]).length).length;
+  $('main').innerHTML=`<div class="rv">
+    <div class="sum"><h2>${names.length} משגיחים משובצים</h2><span>${rangeTxt}</span><span>${rows.length} שיבוצים</span>${un?`<span style="color:var(--red)">${un} נסיעות ללא משגיח</span>`:''}</div>
+    ${rows.length?`<div class="scroll"><table class="tbl stack"><thead><tr><th>משגיח</th><th>מתאריך</th><th>עד תאריך</th><th>יבואן</th><th>מפעל</th><th>מספר</th></tr></thead><tbody>
+    ${rows.map(r=>{const st=status(r.t);return `<tr class="${r.first?'first':''}"><td class="n">${r.first?esc(r.n):''}</td><td class="d"><i class="dot s-${st}"></i>${esc(fmtY(r.t.start_date))}</td><td class="d">${esc(fmtY(r.t.end_date||r.t.start_date))}</td><td>${esc(r.t.importer||'—')}</td><td>${esc(r.t.factory||'—')}</td><td class="d"><button class="lk" data-vs="${esc(r.t.vs)}">${esc(r.t.vs)}</button></td></tr>`}).join('')}
+    </tbody></table></div>`:'<div class="empty">אין שיבוצים בטווח הזה</div>'}</div>`;
+}
 
 // month: per day, counts by status + the trips that START that day (busy days have dozens running at once)
 const SHOW=8,ORD={act:0,un:1,plan:2,done:3,canc:4};
@@ -349,6 +445,10 @@ $('main').addEventListener('click',e=>{
   const m=e.target.closest('.more,.cell,[data-day]');if(m){S.date=parse(m.dataset.d||m.dataset.day);S.view='day';go()}
 });
 $('views').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){S.view=v;try{localStorage.setItem('mv',v)}catch(x){}go()}});
+$('views2').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){S.view=v;try{localStorage.setItem('mv',v)}catch(x){}go()}});
+$('rf').onchange=e=>{if(e.target.value){S.rf=e.target.value;if(S.rt<S.rf)S.rt=S.rf;go()}};
+$('rt').onchange=e=>{if(e.target.value){S.rt=e.target.value;if(S.rt<S.rf)S.rf=S.rt;go()}};
+$('rbar').addEventListener('click',e=>{const n=e.target.dataset.r;if(n!==undefined){S.rf=todayS();S.rt=ymd(add(new Date(),+n));go()}});
 function step(n){const d=S.date;S.date=S.view==='month'?new Date(d.getFullYear(),d.getMonth()+n,1):add(d,S.view==='week'?7*n:n);go()}
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('tod').onclick=()=>{S.date=new Date();go()};
 $('q').oninput=e=>{S.q=e.target.value;render()};
@@ -359,6 +459,7 @@ async function go(force){render();await load(force);render()}
 async function start(){
   $('login').classList.add('hide');$('app').classList.remove('hide');
   await go(true);
+  loadNames().then(()=>{if(RV(S.view))render()});
   setInterval(()=>go(true),3*60*1000);
 }
 $('lf').onsubmit=async e=>{
