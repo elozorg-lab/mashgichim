@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>לוח משגיחים</title>
+<style>
+/* VOICE: calm work tool. IDEA: a printed wall planner. COLOUR: white, ink, one blue, status colours. TYPE: system Hebrew sans. LAYOUT: toolbar, then the grid fills the screen. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f6f7f9,#14171c);--card:light-dark(#fff,#1d2128);--ink:light-dark(#17202b,#e7ebf0);--mut:light-dark(#66707d,#97a1ad);
+ --line:light-dark(#e2e6eb,#2c323b);--acc:light-dark(#1f5fbf,#6ea2f0);--today:light-dark(#eaf1fc,#1d2a3d);--other:light-dark(#fafbfc,#181b21);
+ --red:#d93838;--plan:#3b7bd9;--act:#e48a17;--done:#2f9e5b;--canc:#8a929c;
+ --hol:light-dark(#7a3fb0,#c49af0);--fast:light-dark(#8a5a12,#e0b46a);--rc:light-dark(#0e7c86,#5fd0d9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI","Arial Hebrew",Arial,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.hide{display:none!important}
+/* login */
+#login{min-height:100vh;display:grid;place-items:center;padding:16px}
+#login form{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px;width:min(360px,100%);display:grid;gap:12px}
+#login h1{margin:0 0 4px;font-size:26px}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:16px;min-height:42px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px;min-height:40px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.err{color:var(--red);min-height:1.2em;font-size:14px}
+/* toolbar */
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px max(2vw,12px);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+header h1{font-size:20px;margin:0;margin-inline-end:auto;display:flex;flex-direction:column;line-height:1.15}
+header h1 small{font-size:13px;color:var(--mut);font-weight:400}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:none;padding:8px 14px;min-height:40px}
+.seg button.on{background:var(--acc);color:#fff}
+.nav{display:flex;gap:4px;align-items:center}
+.nav .btn{min-width:40px;padding:8px 10px}
+#q{width:190px}#fm{max-width:190px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px max(2vw,12px);font-size:13px;color:var(--mut);align-items:center}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
+#sync{margin-inline-start:auto}
+main{padding:0 max(2vw,12px) 24px}
+/* month */
+.mhead,.mrow{display:grid;grid-template-columns:64px repeat(7,minmax(0,1fr))}
+.mhead div{padding:6px;font-size:13px;color:var(--mut);text-align:center}
+.month{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.mrow{border-top:1px solid var(--line);position:relative}
+.wk{padding:6px 4px;font-size:12px;color:var(--mut);text-align:center;border-inline-end:1px solid var(--line);background:var(--other);display:flex;flex-direction:column;gap:4px}
+.wk b{color:var(--ink);font-size:13px}
+.wk span{color:var(--hol);line-height:1.2}
+.cell{border-inline-end:1px solid var(--line);min-height:128px;padding:4px 5px;cursor:pointer}
+.cell:last-child{border-inline-end:0}
+.cell.out{background:var(--other);color:var(--mut)}
+.cell.today{background:var(--today)}
+.dn{display:flex;justify-content:space-between;align-items:baseline;gap:4px}
+.dn b{font-size:17px}
+.cell.today .dn b{background:var(--acc);color:#fff;border-radius:999px;padding:0 7px}
+.hd{font-size:12px;color:var(--mut);white-space:nowrap}
+.tags{font-size:11.5px;line-height:1.25;margin-top:1px}
+.tag.hol{color:var(--hol)}.tag.fast{color:var(--fast)}.tag.rc{color:var(--rc)}
+.nms{display:grid;gap:2px;margin-top:3px}
+.nm{color:#fff;border:0;border-radius:4px;font-size:12px;line-height:1.2;padding:3px 5px;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;display:block;text-decoration:none}
+.sf{display:inline-block;margin-top:4px;font-size:12.5px;font-weight:600;color:var(--red);text-decoration:none}
+.sf:hover{text-decoration:underline}
+.nm:hover{filter:brightness(1.1)}
+.more{font-size:11.5px;color:var(--acc)}
+.s-un{background:var(--red)}.s-plan{background:var(--plan)}.s-act{background:var(--act)}.s-done{background:var(--done)}.s-canc{background:var(--canc);text-decoration:line-through}
+/* week + day */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.col{background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:60vh;display:flex;flex-direction:column}
+.col.today{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.ch{padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.ch b{font-size:18px}.ch .hd{display:block}
+.list{padding:8px;display:grid;gap:6px;align-content:start}
+.card{border:1px solid var(--line);border-inline-start:5px solid;border-radius:8px;padding:7px 9px;background:var(--card);text-align:start;width:100%;display:grid;gap:1px}
+.card .f{font-weight:600;line-height:1.25}
+.cb{border:0;background:none;padding:0;text-align:start;display:grid;gap:1px;width:100%}
+.card .m{font-size:12.5px;color:var(--mut)}
+.card .who{font-size:13px}
+.card .f.un{color:var(--red)}
+.b-un{border-inline-start-color:var(--red)}.b-plan{border-inline-start-color:var(--plan)}.b-act{border-inline-start-color:var(--act)}.b-done{border-inline-start-color:var(--done)}.b-canc{border-inline-start-color:var(--canc);opacity:.65}
+.dayv{max-width:900px}
+.dayv .dhead{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin:6px 0 14px}
+.dayv .dhead h2{margin:0;font-size:28px}
+.dayv .list{padding:0;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.empty{color:var(--mut);padding:20px 4px}
+/* drawer */
+#dlg{position:fixed;inset:0;background:rgb(0 0 0/.35);display:flex;justify-content:flex-start;z-index:20}
+#dlg .pane{background:var(--card);width:min(420px,100%);height:100%;overflow:auto;padding:20px;display:grid;gap:12px;align-content:start;box-shadow:0 0 30px rgb(0 0 0/.25)}
+.pane h2{margin:0;font-size:22px;line-height:1.2}
+.pane dl{margin:0;display:grid;grid-template-columns:7em 1fr;gap:6px 10px}
+.pane dt{color:var(--mut)}.pane dd{margin:0}
+.pill{display:inline-block;color:#fff;border-radius:999px;padding:1px 10px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:900px){.week{grid-template-columns:1fr}.col{min-height:0}#q{width:140px}}
+@media(max-width:600px){.mhead,.mrow{grid-template-columns:34px repeat(7,minmax(0,1fr))}.wk span{display:none}.cell{min-height:84px;padding:2px}.hd{font-size:10px}.tags{display:none}.dn b{font-size:14px}.nm{font-size:10px;padding:2px}}
+@media(prefers-reduced-motion:no-preference){#dlg .pane{animation:in .18s ease-out}@keyframes in{from{transform:translateX(-30px);opacity:0}}}
+</style>
+</head>
+<body>
+<section id="login" class="hide">
+ <form id="lf">
+  <h1>לוח משגיחים</h1>
+  <div style="color:var(--mut)">כניסה לחשבון</div>
+  <input id="le" type="email" placeholder="אימייל" autocomplete="username" required dir="ltr">
+  <input id="lp" type="password" placeholder="סיסמה" autocomplete="current-password" required dir="ltr">
+  <button class="btn pri" type="submit">כניסה</button>
+  <div class="err" id="lerr"></div>
+ </form>
+</section>
+
+<div id="app" class="hide">
+ <header>
+  <h1><span id="title">…</span><small id="htitle"></small></h1>
+  <div class="nav">
+   <button class="btn" id="prev" aria-label="הקודם">›</button>
+   <button class="btn" id="tod">היום</button>
+   <button class="btn" id="next" aria-label="הבא">‹</button>
+  </div>
+  <div class="seg" id="views">
+   <button data-v="month">חודש</button><button data-v="week">שבוע</button><button data-v="day">יום</button>
+  </div>
+  <input id="q" type="search" placeholder="חיפוש: מפעל, יבואן, VS">
+  <select id="fm"><option value="">כל המשגיחים</option></select>
+ </header>
+ <div class="legend">
+  <span><i class="s-un"></i>לא שובץ משגיח</span>
+  <span><i class="s-plan"></i>מתוכנן</span>
+  <span><i class="s-act"></i>בהשגחה עכשיו</span>
+  <span><i class="s-done"></i>הסתיים</span>
+  <span><i class="s-canc"></i>בוטל</span>
+  <span id="sync"></span>
+ </div>
+ <main id="main"></main>
+</div>
+
+<div id="dlg" class="hide"><div class="pane" id="pane"></div></div>
+
+<script src="lib/hebcal.min.js"></script>
+<script src="lib/supabase.js"></script>
+
+<script>
+{
+const SB_URL='https://rztpqpsdfdplkwcxxxtg.supabase.co';
+const SB_KEY='sb_publishable_scNERIPssGjntuNaNU6VPw_vaEjVlT9';
+// Salesforce link: the VS number is added at the end, or replaces {vs} if the link contains it. Empty = feature off.
+const SF_URL='';
+const sfLink=vs=>!SF_URL||!vs?'':(SF_URL.includes('{vs}')?SF_URL.replace('{vs}',encodeURIComponent(vs)):SF_URL+encodeURIComponent(vs));
+const H=window.hebcal;
+const LOCAL=Array.isArray(window.LOCAL_TRIPS);
+const sb=!LOCAL&&window.supabase?window.supabase.createClient(SB_URL,SB_KEY):null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+const MONTHS=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+const ST={un:'לא שובץ',plan:'מתוכנן',act:'בהשגחה',done:'הסתיים',canc:'בוטל'};
+const OV={planned:'plan',active:'act',done:'done',cancelled:'canc'};
+
+// ---------- dates ----------
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const sunday=d=>add(d,-d.getDay());
+const todayS=()=>ymd(new Date());
+function isoWeek(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)}
+const weekNo=sun=>isoWeek(add(sun,1)); // Sunday-start week, numbered by its Monday
+
+// ---------- Hebrew calendar ----------
+const LOC='he-x-NoNikud';
+function hebDate(d,withYear){if(!H)return '';const s=new H.HDate(d).renderGematriya(true);if(withYear)return s;const p=s.split(' ');p.pop();return p.join(' ')}
+const hebCache={};
+function hebEvents(from,to){
+  const key=ymd(from)+ymd(to);if(hebCache[key])return hebCache[key];
+  const out={days:{},parsha:{}};if(!H)return out;
+  let evs=[];try{evs=H.HebrewCalendar.calendar({start:from,end:to,il:true,sedrot:true,noModern:true,locale:LOC})}catch(e){}
+  const F=H.flags;
+  for(const ev of evs){
+    const d=ymd(ev.getDate().greg());const f=ev.getFlags();
+    let txt;try{txt=ev.render(LOC)}catch(e){txt=ev.render('he')}
+    if(f&F.PARSHA_HASHAVUA){out.parsha[d]=txt;continue}
+    if(f&(F.DAF_YOMI|F.OMER_COUNT|F.SHABBAT_MEVARCHIM|F.MOLAD|F.HEBREW_DATE|F.USER_EVENT))continue;
+    const cls=f&(F.MAJOR_FAST|F.MINOR_FAST)?'fast':f&F.ROSH_CHODESH?'rc':'hol';
+    (out.days[d]=out.days[d]||[]).push({txt,cls});
+  }
+  return hebCache[key]=out;
+}
+
+// ---------- state ----------
+const S={view:'month',date:new Date(),trips:[],loaded:'',q:'',m:''};
+try{const v=localStorage.getItem('mv');if(v)S.view=v}catch(e){}
+// status by date: not started yet = planned; from the first day on, every day of the trip = active; after the end = done.
+// manual override counts only for "cancelled" and "done" (planned/active always follow the dates).
+function status(t){
+  if(t.status_override==='cancelled')return 'canc';
+  if(!t.mashgichim||!t.mashgichim.length)return 'un';
+  if(t.status_override==='done')return 'done';
+  const td=todayS();
+  if(t.start_date>td)return 'plan';
+  if((t.end_date||t.start_date)<td)return 'done';
+  return 'act';
+}
+function visible(){
+  const q=S.q.trim().toLowerCase();
+  return S.trips.filter(t=>t.start_date&&(!S.m||(t.mashgichim||[]).includes(S.m))&&
+    (!q||[t.vs,t.factory,t.importer,t.country,...(t.mashgichim||[])].join(' ').toLowerCase().includes(q)));
+}
+const onDay=(t,d)=>t.start_date<=d&&(t.end_date||t.start_date)>=d;
+const sortT=(a,b)=>(a.start_date<b.start_date?-1:a.start_date>b.start_date?1:(b.end_date||'').localeCompare(a.end_date||''));
+
+// ---------- data ----------
+function range(){
+  if(S.view==='month'){const f=sunday(new Date(S.date.getFullYear(),S.date.getMonth(),1));return [f,add(f,41)]}
+  if(S.view==='week'){const f=sunday(S.date);return [f,add(f,6)]}
+  return [S.date,S.date];
+}
+async function load(force){
+  const [f,t]=range();const a=ymd(add(f,-40)),b=ymd(add(t,40));
+  if(!force&&S.loaded&&S.loaded[0]<=ymd(f)&&S.loaded[1]>=ymd(t))return;
+  if(LOCAL){S.trips=window.LOCAL_TRIPS.map(x=>({...x,...localEdits()[x.vs]}));S.loaded=['0000','9999'];fillMash();return}
+  $('sync').textContent='טוען…';
+  const rows=[];
+  for(let p=0;;p++){
+    const {data,error}=await sb.from('trips').select('*').lte('start_date',b).gte('end_date',a).order('start_date').range(p*1000,p*1000+999);
+    if(error){$('sync').textContent='שגיאה בטעינה: '+error.message;return}
+    rows.push(...data);if(data.length<1000)break;
+  }
+  S.trips=rows;S.loaded=[a,b];fillMash();
+  $('sync').textContent='עודכן '+new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
+}
+function localEdits(){try{return JSON.parse(localStorage.getItem('medits')||'{}')}catch(e){return {}}}
+function fillMash(){
+  const set=new Set();S.trips.forEach(t=>(t.mashgichim||[]).forEach(n=>set.add(n)));
+  const cur=S.m,sel=$('fm');
+  sel.innerHTML='<option value="">כל המשגיחים</option>'+[...set].sort((a,b)=>a.localeCompare(b,'he')).map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('');
+}
+
+// ---------- render ----------
+function render(){
+  document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
+  const U={month:['חודש קודם','חודש הבא'],week:['שבוע קודם','שבוע הבא'],day:['יום קודם','יום הבא']}[S.view];
+  $('prev').textContent='→ '+U[0];$('next').textContent=U[1]+' ←';
+  const d=S.date;
+  if(S.view==='month'){
+    $('title').textContent=`${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+    const a=new H.HDate(new Date(d.getFullYear(),d.getMonth(),1)),z=new H.HDate(new Date(d.getFullYear(),d.getMonth()+1,0));
+    const mn=x=>{const p=x.renderGematriya(true).split(' ');return p.slice(1).join(' ')};
+    $('htitle').textContent=mn(a)===mn(z)?mn(a):`${mn(a).replace(/ \S+$/,'')} – ${mn(z)}`;
+    renderMonth();
+  }else if(S.view==='week'){
+    const s=sunday(d),e=add(s,6);
+    $('title').textContent=`שבוע ${weekNo(s)} · ${s.getDate()} ${MONTHS[s.getMonth()]} – ${e.getDate()} ${MONTHS[e.getMonth()]} ${e.getFullYear()}`;
+    const p=hebEvents(s,e).parsha;$('htitle').textContent=Object.values(p)[0]||'';
+    renderWeek();
+  }else{
+    $('title').textContent=`יום ${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+    $('htitle').textContent=hebDate(d,true);
+    renderDay();
+  }
+}
+function tagsHtml(list){return (list||[]).map(x=>`<div class="tag ${x.cls}">${esc(x.txt)}</div>`).join('')}
+
+// month: per day, counts by status + the trips that START that day (busy days have dozens running at once)
+const SHOW=8,ORD={act:0,un:1,plan:2,done:3,canc:4};
+function renderMonth(){
+  const first=new Date(S.date.getFullYear(),S.date.getMonth(),1),start=sunday(first);
+  const weeks=Math.ceil((first.getDay()+new Date(S.date.getFullYear(),S.date.getMonth()+1,0).getDate())/7);
+  const hev=hebEvents(start,add(start,weeks*7-1));const td=todayS();const trips=visible().sort(sortT);
+  let html='<div class="month"><div class="mhead"><div>שבוע</div>'+DAYS.map(x=>`<div>${x}</div>`).join('')+'</div>';
+  for(let w=0;w<weeks;w++){
+    const ws=add(start,w*7),b=ymd(add(ws,6));
+    html+=`<div class="mrow"><div class="wk"><b>${weekNo(ws)}</b><span>${esc((hev.parsha[b]||'').replace('פרשת ',''))}</span></div>`;
+    for(let i=0;i<7;i++){
+      const day=add(ws,i),ds=ymd(day),on=trips.filter(t=>onDay(t,ds));
+      // one box per mashgiach (or a red box for a trip with no mashgiach), coloured by the trip's status
+      // one box per mashgiach per day, even when he has several trips open that day
+      const by=new Map(),boxes=[];
+      for(const t of on){const st=status(t);if(st==='canc')continue;
+        if(t.mashgichim&&t.mashgichim.length)t.mashgichim.forEach(n=>{let x=by.get(n);if(!x){x={n,st,ts:[]};by.set(n,x);boxes.push(x)}x.ts.push(t);if(ORD[st]<ORD[x.st])x.st=st});
+        else boxes.push({n:t.factory||t.vs,st,ts:[t],un:1});}
+      boxes.sort((a,b)=>ORD[a.st]-ORD[b.st]||a.n.localeCompare(b.n,'he'));
+      const lst=boxes.slice(0,SHOW).map(x=>{const one=x.ts.length===1;
+        if(x.un&&sfLink(x.ts[0].vs))return `<a class="nm s-un" href="${esc(sfLink(x.ts[0].vs))}" target="_blank" rel="noopener" title="${esc(x.ts[0].vs+' · לשיבוץ בסיילספורס')}">⚠ ${esc(x.n)}</a>`;
+        return `<button class="nm s-${x.st}" ${one?`data-vs="${esc(x.ts[0].vs)}"`:`data-m="${esc(x.n)}" data-d="${ds}"`} title="${esc(x.ts.map(t=>t.vs+' · '+(t.factory||'')).join('\n'))}">${x.un?'⚠ ':''}${esc(x.n)}${one?'':` <small>(${x.ts.length})</small>`}</button>`}).join('');
+      const more=boxes.length>SHOW?`<span class="more">+${boxes.length-SHOW} נוספים</span>`:'';
+      html+=`<div class="cell${day.getMonth()!==S.date.getMonth()?' out':''}${ds===td?' today':''}" data-d="${ds}"><div class="dn"><b>${day.getDate()}</b><span class="hd">${esc(hebDate(day))}</span></div><div class="tags">${tagsHtml(hev.days[ds])}</div><div class="nms">${lst}${more}</div></div>`;
+    }
+    html+='</div>';
+  }
+  $('main').innerHTML=html+'</div>';
+}
+function card(t){
+  const st=status(t),who=(t.mashgichim||[]).join(', ');
+  const dates=t.start_date===(t.end_date||t.start_date)?fmt(t.start_date):`${fmt(t.start_date)} – ${fmt(t.end_date)}`;
+  const sf=!who&&sfLink(t.vs)?`<a class="sf" href="${esc(sfLink(t.vs))}" target="_blank" rel="noopener">לשיבוץ בסיילספורס ↗</a>`:'';
+  return `<div class="card b-${st}"><button class="cb" data-vs="${esc(t.vs)}"><span class="f${who?'':' un'}">${esc(who||'לא שובץ משגיח')}</span><span class="who">${esc(t.factory||'—')}</span><span class="m">${esc(t.vs)} · ${esc(t.importer||'')}</span><span class="m">${esc(dates)}</span></button>${sf}</div>`;
+}
+const fmt=s=>{if(!s)return '';const d=parse(s);return `${d.getDate()}/${d.getMonth()+1}`};
+function renderWeek(){
+  const s=sunday(S.date),hev=hebEvents(s,add(s,6)),td=todayS(),trips=visible().sort(sortT);
+  let html='<div class="week">';
+  for(let i=0;i<7;i++){
+    const d=add(s,i),ds=ymd(d),list=trips.filter(t=>onDay(t,ds));
+    html+=`<div class="col${ds===td?' today':''}"><div class="ch" data-day="${ds}"><b>${DAYS[i]} ${d.getDate()}/${d.getMonth()+1}</b><span class="hd">${esc(hebDate(d))}</span><div class="tags">${tagsHtml(hev.days[ds])}${hev.parsha[ds]?`<div class="tag hol">${esc(hev.parsha[ds])}</div>`:''}</div></div><div class="list">${list.map(card).join('')||'<div class="empty">אין נסיעות</div>'}</div></div>`;
+  }
+  $('main').innerHTML=html+'</div>';
+}
+function renderDay(){
+  const d=S.date,ds=ymd(d),hev=hebEvents(sunday(d),add(sunday(d),6)),list=visible().filter(t=>onDay(t,ds)).sort(sortT);
+  const cnt=k=>list.filter(t=>status(t)===k).length;
+  $('main').innerHTML=`<div class="dayv"><div class="dhead"><h2>${list.length} נסיעות</h2><span style="color:var(--red)">${cnt('un')} ללא משגיח</span><span>${cnt('act')} בהשגחה</span><span>${cnt('plan')} מתחילות</span><div class="tags">${tagsHtml(hev.days[ds])}</div></div><div class="list">${list.map(card).join('')||'<div class="empty">אין נסיעות ביום זה</div>'}</div></div>`;
+}
+
+// ---------- details ----------
+function openTrip(vs){
+  const t=S.trips.find(x=>x.vs===vs);if(!t)return;const st=status(t);
+  const row=(k,v)=>v?`<dt>${k}</dt><dd>${esc(v)}</dd>`:'';
+  $('pane').innerHTML=`<div class="row" style="justify-content:space-between"><span class="pill s-${st}">${ST[st]}</span><button class="btn" id="xc">סגירה</button></div>
+  <h2>${esc(t.factory||t.vs)}</h2>
+  <dl>${row('מספר אישור',t.vs)}${row('יבואן',t.importer)}${row('מדינה',t.country)}${row('סוג בקשה',t.request_type)}${row('כשרות',t.kashrut)}
+  ${row('תאריכים',t.start_date===(t.end_date||t.start_date)?fmt(t.start_date)+' ('+hebDate(parse(t.start_date))+')':`${fmt(t.start_date)} – ${fmt(t.end_date)}`)}
+  <dt>משגיח</dt><dd style="${(t.mashgichim||[]).length?'':'color:var(--red);font-weight:600'}">${esc((t.mashgichim||[]).join(', ')||'לא שובץ')}</dd></dl>
+  ${sfLink(t.vs)?`<a class="btn${(t.mashgichim||[]).length?'':' pri'}" style="text-align:center;text-decoration:none" href="${esc(sfLink(t.vs))}" target="_blank" rel="noopener">${(t.mashgichim||[]).length?'פתיחה בסיילספורס':'לשיבוץ בסיילספורס'} ↗</a>`:''}
+  <label>מצב (שינוי ידני)<br><select id="so" style="width:100%"><option value="">אוטומטי לפי התאריכים</option>
+   <option value="done">הסתיים (לפני הזמן)</option><option value="cancelled">בוטל</option></select></label>
+  <label>הערה<br><textarea id="sn" rows="3" style="width:100%">${esc(t.note||'')}</textarea></label>
+  <div class="row"><button class="btn pri" id="sv">שמירה</button><span class="err" id="serr"></span></div>`;
+  $('so').value=t.status_override||'';
+  $('dlg').classList.remove('hide');
+  $('xc').onclick=close;
+  $('sv').onclick=async()=>{
+    const upd={status_override:$('so').value||null,note:$('sn').value.trim()||null};
+    if(LOCAL){const e=localEdits();e[vs]=upd;try{localStorage.setItem('medits',JSON.stringify(e))}catch(x){}}
+    else{const {error}=await sb.from('trips').update(upd).eq('vs',vs);if(error){$('serr').textContent='שמירה נכשלה: '+error.message;return}}
+    Object.assign(t,upd);close();render();
+  };
+}
+function close(){$('dlg').classList.add('hide')}
+$('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')close()});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')close();
+  if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)||!$('dlg').classList.contains('hide'))return;
+  if(e.key==='ArrowLeft')step(1);if(e.key==='ArrowRight')step(-1);
+});
+
+// ---------- events ----------
+$('main').addEventListener('click',e=>{
+  const b=e.target.closest('[data-vs]');if(b){openTrip(b.dataset.vs);return}
+  const mm=e.target.closest('[data-m]');if(mm){S.m=mm.dataset.m;$('fm').value=S.m;S.date=parse(mm.dataset.d);S.view='day';go();return}
+  const m=e.target.closest('.more,.cell,[data-day]');if(m){S.date=parse(m.dataset.d||m.dataset.day);S.view='day';go()}
+});
+$('views').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){S.view=v;try{localStorage.setItem('mv',v)}catch(x){}go()}});
+function step(n){const d=S.date;S.date=S.view==='month'?new Date(d.getFullYear(),d.getMonth()+n,1):add(d,S.view==='week'?7*n:n);go()}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('tod').onclick=()=>{S.date=new Date();go()};
+$('q').oninput=e=>{S.q=e.target.value;render()};
+$('fm').onchange=e=>{S.m=e.target.value;render()};
+async function go(force){render();await load(force);render()}
+
+// ---------- start ----------
+async function start(){
+  $('login').classList.add('hide');$('app').classList.remove('hide');
+  await go(true);
+  setInterval(()=>go(true),3*60*1000);
+}
+$('lf').onsubmit=async e=>{
+  e.preventDefault();$('lerr').textContent='';
+  const {error}=await sb.auth.signInWithPassword({email:$('le').value.trim(),password:$('lp').value});
+  if(error){$('lerr').textContent='הכניסה נכשלה. בדוק את האימייל והסיסמה.';return}
+  start();
+};
+(async()=>{
+  if(!H){document.body.innerHTML='<p style="padding:20px">לא ניתן לטעון את ספריות הלוח. נסה לרענן את העמוד.</p>';return}
+  if(LOCAL){$('sync').textContent='תצוגה מקומית (נתונים מהמחשב)';start();return}
+  if(!sb){$('lerr').textContent='לא ניתן להתחבר לשרת.';$('login').classList.remove('hide');return}
+  const {data}=await sb.auth.getSession();
+  if(data.session)start();else $('login').classList.remove('hide');
+})();
+}
+</script>
+</body>
+</html>
