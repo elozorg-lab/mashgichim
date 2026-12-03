@@ -26,6 +26,44 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px;min-height:40px}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 .err{color:var(--red);min-height:1.2em;font-size:14px}
+/* shell: side menu + content */
+#app:not(.hide){display:grid;grid-template-columns:210px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;background:light-dark(#14243b,#0f1621);color:#dfe7f2;padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+.side .brand{padding:4px 10px 18px;display:grid;gap:2px}
+.side .brand b{font-size:19px;color:#fff}
+.side .brand small{font-size:12px;color:#9fb0c6}
+.side button{display:flex;align-items:center;gap:10px;border:0;background:none;color:inherit;padding:11px 12px;border-radius:9px;font-size:15.5px;text-align:start;min-height:44px}
+.side button svg{width:20px;height:20px;flex:none}
+.side button:hover{background:rgb(255 255 255/.07)}
+.side button.on{background:rgb(255 255 255/.13);color:#fff;font-weight:600}
+.side .lo{margin-top:auto;color:#9fb0c6}
+.mainw{min-width:0}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+/* dashboard */
+.dash{display:grid;gap:22px;padding-top:18px;max-width:1240px}
+.dash h2{margin:0 0 10px;font-size:15px;color:var(--mut);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;text-align:start;display:grid;gap:12px;cursor:pointer;transition:box-shadow .15s,border-color .15s}
+.kpi:hover{border-color:var(--acc);box-shadow:0 4px 18px rgb(20 40 80/.08)}
+.kpi .kh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.kpi .kh b{font-size:17px}.kpi .kh span{font-size:13px;color:var(--mut)}
+.kpi .nums{display:flex;gap:22px;flex-wrap:wrap}
+.kpi .num{display:grid}
+.kpi .num em{font-style:normal;font-size:clamp(30px,3.2vw,40px);font-weight:700;line-height:1.05}
+.kpi .num small{font-size:13px;color:var(--mut)}
+.kpi .num.bad em{color:var(--red)}.kpi .num.ok em{color:var(--done)}.kpi .num.wk em{color:var(--act)}
+.meter{height:8px;border-radius:99px;background:light-dark(#fde3e3,#4a2222);overflow:hidden;display:flex}
+.meter i{display:block;height:100%;background:var(--done)}
+.kpi .go{font-size:13.5px;color:var(--acc);font-weight:600}
+.kpi.alert{border-color:light-dark(#f3b9b9,#6b2d2d);background:light-dark(#fff8f8,#22191b)}
+.next{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.next .it{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.next .it:first-child{border-top:0}
+.next .when{font-weight:700;color:var(--red);white-space:nowrap;min-width:64px}
+.next .when.soon{color:var(--act)}
+.next .what b{display:block}.next .what span{font-size:13px;color:var(--mut)}
+.next a.btn{text-decoration:none;white-space:nowrap}
+@media(max-width:800px){#app:not(.hide){grid-template-columns:1fr}.side{position:sticky;z-index:6;height:auto;flex-direction:row;padding:6px;overflow-x:auto}.side .brand{display:none}.side button{padding:8px 12px;flex:none}.side .lo{margin-top:0;margin-inline-start:auto}}
 /* toolbar */
 header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px max(2vw,12px);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 header h1{font-size:20px;margin:0;margin-inline-end:auto;display:flex;flex-direction:column;line-height:1.15}
@@ -35,11 +73,13 @@ header h1 small{font-size:13px;color:var(--mut);font-weight:400}
 .seg button.on{background:var(--acc);color:#fff}
 .nav{display:flex;gap:4px;align-items:center}
 .nav .btn{min-width:40px;padding:8px 10px}
-#q{width:190px}#fm{max-width:190px}
+#q{width:190px}#fm{max-width:190px}#imp{width:220px}
+.fchip.exp{border-inline-start-color:#2563eb}.fchip.bz{border-inline-start-color:var(--line);opacity:.85}
+.fchip .ex{color:#2563eb;font-weight:600}.fchip .bzt{color:var(--red)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px max(2vw,12px);font-size:13px;color:var(--mut);align-items:center}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
 #sync{margin-inline-start:auto}
-main{padding:0 max(2vw,12px) 24px}
+main{padding:0 max(2vw,16px) 28px}
 /* month */
 .mhead,.mrow{display:grid;grid-template-columns:64px repeat(7,minmax(0,1fr))}
 .mhead div{padding:6px;font-size:13px;color:var(--mut);text-align:center}
@@ -94,6 +134,7 @@ main{padding:0 max(2vw,12px) 24px}
 .fchip{background:var(--card);border:1px solid var(--line);border-inline-start:5px solid var(--done);border-radius:8px;padding:8px 12px;min-width:150px;display:grid;gap:1px}
 .fchip b{font-size:15px}.fchip span{font-size:12.5px;color:var(--mut)}
 .fchip.part{border-inline-start-color:var(--act)}
+.fchip .fr{color:var(--done);font-weight:600}
 .tbl{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .tbl th,.tbl td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
 .tbl th{background:var(--other);font-size:13px;color:var(--mut);font-weight:600;position:sticky;top:0}
@@ -128,36 +169,47 @@ main{padding:0 max(2vw,12px) 24px}
 </section>
 
 <div id="app" class="hide">
- <header>
-  <h1><span id="title">…</span><small id="htitle"></small></h1>
-  <div class="nav">
-   <button class="btn" id="prev" aria-label="הקודם">›</button>
-   <button class="btn" id="tod">היום</button>
-   <button class="btn" id="next" aria-label="הבא">‹</button>
+ <nav class="side" id="side">
+  <div class="brand"><b>לוח משגיחים</b><small id="sync"></small></div>
+  <button data-sec="dash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>סקירה</button>
+  <button data-sec="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>לוח שנה</button>
+  <button data-sec="asg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 11l2 2 4-4"/></svg>שיבוצים</button>
+  <button class="lo" id="out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></svg>יציאה</button>
+ </nav>
+ <div class="mainw">
+  <header>
+   <h1><span id="title">…</span><small id="htitle"></small></h1>
+   <div class="ctl" id="calctl">
+    <div class="nav">
+     <button class="btn" id="prev" aria-label="הקודם">›</button>
+     <button class="btn" id="tod">היום</button>
+     <button class="btn" id="next" aria-label="הבא">‹</button>
+    </div>
+    <div class="seg" id="views">
+     <button data-v="month">חודש</button><button data-v="week">שבוע</button><button data-v="day">יום</button>
+    </div>
+   </div>
+   <div class="seg" id="views2">
+    <button data-v="need">ממתינים לשיבוץ</button><button data-v="sug">הצעת משגיח</button><button data-v="free">זמינים</button><button data-v="busy">משובצים</button>
+   </div>
+   <input id="imp" class="hide" type="search" list="impl" placeholder="יבואן (לא חובה)" autocomplete="off"><datalist id="impl"></datalist>
+   <input id="q" type="search" placeholder="חיפוש: מפעל, יבואן, VS">
+   <select id="fm"><option value="">כל המשגיחים</option></select>
+   <div class="rbar hide" id="rbar">
+    <label>מתאריך <input type="date" id="rf"></label>
+    <label>עד תאריך <input type="date" id="rt"></label>
+    <button class="btn" data-r="0">היום</button><button class="btn" data-r="6">שבוע</button><button class="btn" data-r="30">חודש</button>
+   </div>
+  </header>
+  <div class="legend">
+   <span><i class="s-un"></i>לא שובץ משגיח</span>
+   <span><i class="s-plan"></i>מתוכנן</span>
+   <span><i class="s-act"></i>בהשגחה עכשיו</span>
+   <span><i class="s-done"></i>הסתיים</span>
+   <span><i class="s-canc"></i>בוטל</span>
   </div>
-  <div class="seg" id="views">
-   <button data-v="month">חודש</button><button data-v="week">שבוע</button><button data-v="day">יום</button>
-  </div>
-  <div class="seg" id="views2">
-   <button data-v="free">זמינים לשיבוץ</button><button data-v="busy">משובצים</button>
-  </div>
-  <input id="q" type="search" placeholder="חיפוש: מפעל, יבואן, VS">
-  <select id="fm"><option value="">כל המשגיחים</option></select>
-  <div class="rbar hide" id="rbar">
-   <label>מתאריך <input type="date" id="rf"></label>
-   <label>עד תאריך <input type="date" id="rt"></label>
-   <button class="btn" data-r="0">היום</button><button class="btn" data-r="6">שבוע</button><button class="btn" data-r="30">חודש</button>
-  </div>
- </header>
- <div class="legend">
-  <span><i class="s-un"></i>לא שובץ משגיח</span>
-  <span><i class="s-plan"></i>מתוכנן</span>
-  <span><i class="s-act"></i>בהשגחה עכשיו</span>
-  <span><i class="s-done"></i>הסתיים</span>
-  <span><i class="s-canc"></i>בוטל</span>
-  <span id="sync"></span>
+  <main id="main"></main>
  </div>
- <main id="main"></main>
 </div>
 
 <div id="dlg" class="hide"><div class="pane" id="pane"></div></div>
@@ -212,10 +264,10 @@ function hebEvents(from,to){
 }
 
 // ---------- state ----------
-const S={view:'month',date:new Date(),trips:[],loaded:'',q:'',m:''};
-try{const v=localStorage.getItem('mv');if(v)S.view=v}catch(e){}
-S.rf=todayS();S.rt=ymd(add(new Date(),6));S.allNames=[];
-const RV=v=>v==='free'||v==='busy';
+const S={sec:'dash',view:'month',aview:'need',date:new Date(),trips:[],loaded:'',q:'',m:''};
+try{const v=localStorage.getItem('mv');if(['month','week','day'].includes(v))S.view=v;const s=localStorage.getItem('msec');if(s)S.sec=s;const a=localStorage.getItem('mav');if(a)S.aview=a}catch(e){}
+S.rf=todayS();S.rt=ymd(add(new Date(),6));S.allNames=[];S.hist=null;S.imp='';
+const RV=v=>v==='free'||v==='busy'||v==='need'||v==='sug';
 const overlap=(t,a,b)=>t.start_date&&t.start_date<=b&&(t.end_date||t.start_date)>=a;
 const fmtY=s=>{if(!s)return '—';const d=parse(s);return `${d.getDate()}/${d.getMonth()+1}/${String(d.getFullYear()).slice(2)}`};
 // status by date: not started yet = planned; from the first day on, every day of the trip = active; after the end = done.
@@ -238,10 +290,14 @@ const onDay=(t,d)=>t.start_date<=d&&(t.end_date||t.start_date)>=d;
 const sortT=(a,b)=>(a.start_date<b.start_date?-1:a.start_date>b.start_date?1:(b.end_date||'').localeCompare(a.end_date||''));
 
 // ---------- data ----------
+// the view that the current section shows
+const cur=()=>S.sec==='cal'?S.view:S.sec==='asg'?S.aview:'dash';
 function range(){
-  if(S.view==='month'){const f=sunday(new Date(S.date.getFullYear(),S.date.getMonth(),1));return [f,add(f,41)]}
-  if(S.view==='week'){const f=sunday(S.date);return [f,add(f,6)]}
-  if(RV(S.view))return [parse(S.rf),parse(S.rt)];
+  const v=cur(),td=new Date();
+  if(v==='dash'){const f=new Date(td.getFullYear(),td.getMonth(),1);return [add(f,-7),add(new Date(td.getFullYear(),td.getMonth()+1,0),60)]}
+  if(v==='month'){const f=sunday(new Date(S.date.getFullYear(),S.date.getMonth(),1));return [f,add(f,41)]}
+  if(v==='week'){const f=sunday(S.date);return [f,add(f,6)]}
+  if(RV(v))return [parse(S.rf),parse(S.rt)];
   return [S.date,S.date];
 }
 // one spelling per mashgiach: drop titles and " - city" suffixes, so the same person is not counted twice
@@ -262,15 +318,19 @@ async function load(force){
   $('sync').textContent='עודכן '+new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
 }
 function localEdits(){try{return JSON.parse(localStorage.getItem('medits')||'{}')}catch(e){return {}}}
-// every mashgiach that ever appeared in the database = the pool for "available"
+// full history (all trips, light columns): the mashgichim pool for "available" + who worked for which importer
 async function loadNames(){
-  const set=new Set();
-  if(LOCAL)window.LOCAL_TRIPS.forEach(t=>(t.mashgichim||[]).forEach(n=>set.add(cleanName(n))));
+  let rows=[];
+  if(LOCAL)rows=window.LOCAL_TRIPS;
   else for(let p=0;;p++){
-    const {data,error}=await sb.from('trips').select('mashgichim').range(p*1000,p*1000+999);
-    if(error)break;data.forEach(r=>(r.mashgichim||[]).forEach(n=>set.add(cleanName(n))));if(data.length<1000)break;
+    const {data,error}=await sb.from('trips').select('vs,mashgichim,importer,factory,start_date,end_date,status_override').range(p*1000,p*1000+999);
+    if(error)break;rows.push(...data);if(data.length<1000)break;
   }
+  S.hist=rows.map(normT);
+  const set=new Set();S.hist.forEach(t=>t.mashgichim.forEach(n=>set.add(n)));
   S.allNames=[...set].sort((a,b)=>a.localeCompare(b,'he'));fillMash();
+  const imps=[...new Set(S.hist.map(t=>(t.importer||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
+  $('impl').innerHTML=imps.map(x=>`<option value="${esc(x)}">`).join('');
 }
 function fillMash(){
   const set=new Set(S.allNames);S.trips.forEach(t=>(t.mashgichim||[]).forEach(n=>set.add(n)));
@@ -280,10 +340,15 @@ function fillMash(){
 
 // ---------- render ----------
 function render(){
-  document.querySelectorAll('#views button,#views2 button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
-  const rv=RV(S.view);
-  document.querySelector('.nav').classList.toggle('hide',rv);$('rbar').classList.toggle('hide',!rv);
-  document.querySelector('.legend').classList.toggle('hide',rv);$('fm').classList.toggle('hide',S.view==='free');
+  const v=cur();
+  document.querySelectorAll('#side [data-sec]').forEach(b=>b.classList.toggle('on',b.dataset.sec===S.sec));
+  document.querySelectorAll('#views button,#views2 button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  const rv=RV(v),cal=S.sec==='cal',dash=v==='dash';
+  $('calctl').classList.toggle('hide',!cal);$('views2').classList.toggle('hide',S.sec!=='asg');
+  $('rbar').classList.toggle('hide',!rv);$('q').classList.toggle('hide',dash);
+  document.querySelector('.legend').classList.toggle('hide',!cal);$('fm').classList.toggle('hide',dash||v==='free'||v==='need'||v==='sug');
+  $('imp').classList.toggle('hide',v!=='sug');if(v==='sug')$('q').classList.add('hide');
+  if(dash){renderDash();return}
   if(rv){renderRange();return}
   const U={month:['חודש קודם','חודש הבא'],week:['שבוע קודם','שבוע הבא'],day:['יום קודם','יום הבא']}[S.view];
   $('prev').textContent='→ '+U[0];$('next').textContent=U[1]+' ←';
@@ -307,6 +372,79 @@ function render(){
 }
 function tagsHtml(list){return (list||[]).map(x=>`<div class="tag ${x.cls}">${esc(x.txt)}</div>`).join('')}
 
+// ---------- dashboard ----------
+function renderDash(){
+  const now=new Date(),td=todayS(),ws=sunday(now);
+  const P=[
+    {k:'day',name:'היום',sub:`${DAYS[now.getDay()]} ${now.getDate()}/${now.getMonth()+1}`,a:td,b:td},
+    {k:'week',name:'השבוע',sub:`שבוע ${weekNo(ws)}`,a:ymd(ws),b:ymd(add(ws,6))},
+    {k:'month',name:'החודש',sub:MONTHS[now.getMonth()],a:ymd(new Date(now.getFullYear(),now.getMonth(),1)),b:ymd(new Date(now.getFullYear(),now.getMonth()+1,0))}];
+  const live=S.trips.filter(t=>status(t)!=='canc');
+  const tiles=P.map(p=>{
+    const ts=live.filter(t=>overlap(t,p.a,p.b)),un=ts.filter(t=>!(t.mashgichim||[]).length).length,ok=ts.length-un;
+    const pct=ts.length?Math.round(ok/ts.length*100):100;
+    return `<button class="kpi${un?' alert':''}" data-go="${un?'need':'busy'}" data-a="${p.a}" data-b="${p.b}">
+      <div class="kh"><b>${p.name}</b><span>${esc(p.sub)}</span></div>
+      <div class="nums"><div class="num ok"><em>${ok}</em><small>משובצות</small></div><div class="num${un?' bad':''}"><em>${un}</em><small>חסר שיבוץ</small></div></div>
+      <div class="meter" title="${pct}% משובצות"><i style="width:${pct}%"></i></div>
+      <span class="go">${un?`לשבץ ${un} נסיעות ←`:'הכול משובץ · לרשימת המשובצים ←'}</span></button>`}).join('');
+  // mashgichim today
+  const working=new Set(live.filter(t=>onDay(t,td)).flatMap(t=>t.mashgichim||[]));
+  const pool=new Set([...S.allNames,...working]),home=[...pool].filter(n=>!working.has(n)).length;
+  const people=`<button class="kpi" data-go="free" data-a="${td}" data-b="${td}">
+      <div class="kh"><b>משגיחים היום</b><span>מתוך ${pool.size} במאגר</span></div>
+      <div class="nums"><div class="num wk"><em>${working.size}</em><small>בהשגחה</small></div><div class="num ok"><em>${home}</em><small>בבית, זמינים</small></div></div>
+      <div class="meter" style="background:light-dark(#dff3e7,#1d3326)"><i style="width:${pool.size?Math.round(working.size/pool.size*100):0}%;background:var(--act)"></i></div>
+      <span class="go">מי זמין לשיבוץ ←</span></button>`;
+  // next steps: unassigned trips, soonest first
+  const need=live.filter(t=>!(t.mashgichim||[]).length&&(t.end_date||t.start_date)>=td).sort(sortT).slice(0,8);
+  const when=t=>{const n=Math.round((parse(t.start_date)-parse(td))/864e5);return n<=0?(n<0?'התחילה':'היום'):n===1?'מחר':`עוד ${n} ימים`};
+  const steps=need.length?need.map(t=>{const n=Math.round((parse(t.start_date)-parse(td))/864e5);
+    return `<div class="it"><span class="when${n>3?' soon':''}">${when(t)}</span>
+      <button class="what lk" data-vs="${esc(t.vs)}" style="border:0;background:none;text-align:start;padding:0"><b>${esc(t.factory||t.vs)}</b><span>${esc(t.vs)} · ${esc(t.importer||'')} · ${esc(fmtY(t.start_date))}${t.end_date&&t.end_date!==t.start_date?' – '+esc(fmtY(t.end_date)):''}</span></button>
+      <a class="btn" data-sug="${esc(t.vs)}" href="#" style="margin-inline-end:6px">מי מתאים?</a><a class="btn pri" href="${esc(sfLink(t.vs))}" target="_blank" rel="noopener">לשיבוץ ↗</a></div>`}).join(''):'<div class="it"><span></span><span>אין נסיעות שממתינות לשיבוץ</span><span></span></div>';
+  $('title').textContent='סקירה';$('htitle').textContent=`${DAYS[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()} · ${hebDate(now,true)}`;
+  $('main').innerHTML=`<div class="dash">
+    <section><h2>נסיעות</h2><div class="kpis">${tiles}</div></section>
+    <section><h2>משגיחים</h2><div class="kpis">${people}</div></section>
+    <section><h2>הצעד הבא: נסיעות שממתינות לשיבוץ</h2><div class="next">${steps}</div></section></div>`;
+}
+
+// ---------- suggestion: dates + importer -> who is free, who already knows this importer ----------
+const impKey=s=>String(s||'').replace(/["'״׳`]/g,'').replace(/\b(בע"?מ|ltd|inc)\b/gi,'').replace(/\s+/g,' ').trim().toLowerCase();
+function renderSug(a,b,rangeTxt,busy){
+  $('title').textContent='הצעת משגיח לנסיעה';$('htitle').textContent=rangeTxt+(S.imp?' · '+S.imp:'');
+  const H2=S.hist||S.trips,td=todayS(),ik=impKey(S.imp);
+  const days=Math.round((parse(b)-parse(a))/864e5)+1;
+  // experience per mashgiach: trips with this importer, all trips, last trip date
+  const ex=new Map();
+  for(const t of H2){if(status(t)==='canc')continue;
+    for(const n of t.mashgichim||[]){const e=ex.get(n)||ex.set(n,{imp:0,all:0,last:'',lastImp:''}).get(n);
+      e.all++;if(t.start_date>e.last)e.last=t.start_date;
+      if(ik&&impKey(t.importer).includes(ik)){e.imp++;if(t.start_date>e.lastImp)e.lastImp=t.start_date}}}
+  const pool=new Set([...S.allNames,...ex.keys()]);
+  const list=[...pool].map(n=>{const ts=busy.get(n)||[];
+    let fd=0;for(let i=0;i<days;i++){const d=ymd(add(parse(a),i));if(!ts.some(t=>onDay(t,d)))fd++}
+    const e=ex.get(n)||{imp:0,all:0,last:'',lastImp:''};
+    return {n,fd,full:fd===days,ts,...e}});
+  // rank: fully free first, then importer experience, then free days, then overall experience
+  list.sort((x,y)=>(y.full-x.full)||(y.imp-x.imp)||(y.fd-x.fd)||(y.all-x.all)||x.n.localeCompare(y.n,'he'));
+  const chip=x=>{const cls=x.full?(x.imp?'exp':''):x.fd?'part':'bz';
+    const st=x.full?'<span class="fr">פנוי בכל הטווח</span>':x.fd?`<span class="fr" style="color:var(--act)">פנוי ${x.fd} מתוך ${days} ימים</span>`:`<span class="bzt">תפוס: ${esc([...new Set(x.ts.map(t=>t.importer||t.factory||t.vs))].slice(0,2).join(', '))}</span>`;
+    return `<div class="fchip ${cls}"><b>${esc(x.n)}</b>${st}
+      ${ik?`<span class="${x.imp?'ex':''}">${x.imp?`היה אצל היבואן ${x.imp} פעמים · אחרון ${esc(fmtY(x.lastImp))}`:'לא היה אצל היבואן הזה'}</span>`:''}
+      <span>${x.all} נסיעות במאגר${x.last?' · אחרונה '+esc(fmtY(x.last)):''}</span></div>`};
+  const top=list.filter(x=>x.full&&x.imp),free=list.filter(x=>x.full&&!x.imp),part=list.filter(x=>!x.full&&x.fd),bz=list.filter(x=>!x.fd&&x.imp);
+  const sec=(h,arr,empty)=>`<h3 style="margin:8px 0 0">${h} (${arr.length})</h3>${arr.length?`<div class="chips">${arr.map(chip).join('')}</div>`:`<div class="empty">${empty}</div>`}`;
+  $('main').innerHTML=`<div class="rv">
+    <div class="sum"><h2>מי מתאים?</h2><span>${rangeTxt} · ${days} ימים</span>${S.imp?`<span>יבואן: ${esc(S.imp)}</span>`:'<span style="color:var(--mut)">הקלד יבואן למעלה כדי לראות מי כבר עבד אצלו</span>'}</div>
+    ${ik?sec('מומלצים: פנויים וכבר היו אצל היבואן',top,'אין משגיח פנוי שהיה אצל היבואן הזה'):''}
+    ${sec(ik?'פנויים, בלי ניסיון אצל היבואן':'פנויים בכל הטווח',free,'אין')}
+    ${sec('פנויים בחלק מהימים',part,'אין')}
+    ${ik&&bz.length?sec('מכירים את היבואן אבל תפוסים',bz,''):''}
+    <div style="color:var(--mut);font-size:13px">הדירוג: פנוי בכל הטווח, אחר כך מספר הפעמים אצל היבואן, ימים פנויים וניסיון כללי. ההיסטוריה מכל ${(S.hist||[]).length} הנסיעות במאגר.</div></div>`;
+}
+
 // ---------- range tabs: available / assigned ----------
 function renderRange(){
   let a=S.rf,b=S.rt;if(b<a)[a,b]=[b,a];
@@ -317,7 +455,20 @@ function renderRange(){
   // per mashgiach: trips that touch the range
   const busy=new Map();
   inR.forEach(t=>(t.mashgichim||[]).forEach(n=>{(busy.get(n)||busy.set(n,[]).get(n)).push(t)}));
-  if(S.view==='free'){
+  if(cur()==='sug'){renderSug(a,b,rangeTxt,busy);return}
+  if(cur()==='need'){
+    $('title').textContent='נסיעות ממתינות לשיבוץ';$('htitle').textContent=rangeTxt;
+    const td=todayS();
+    const list=inR.filter(t=>status(t)==='un'&&(!q||[t.vs,t.factory,t.importer,t.country].join(' ').toLowerCase().includes(q))).sort(sortT);
+    const when=t=>{const n=Math.round((parse(t.start_date)-parse(td))/864e5);return n<0?'התחילה':n===0?'היום':n===1?'מחר':`בעוד ${n} ימים`};
+    $('main').innerHTML=`<div class="rv">
+      <div class="sum"><h2>${list.length} נסיעות בלי משגיח</h2><span>${rangeTxt}</span></div>
+      ${list.length?`<div class="scroll"><table class="tbl stack"><thead><tr><th>מתי</th><th>מתאריך</th><th>עד תאריך</th><th>מפעל</th><th>יבואן</th><th>מדינה</th><th>מספר</th><th></th></tr></thead><tbody>
+      ${list.map(t=>`<tr><td class="d" style="color:${t.start_date<=td?'var(--red)':'var(--act)'};font-weight:600">${when(t)}</td><td class="d">${esc(fmtY(t.start_date))}</td><td class="d">${esc(fmtY(t.end_date||t.start_date))}</td><td>${esc(t.factory||'—')}</td><td>${esc(t.importer||'—')}</td><td>${esc(t.country||'')}</td><td class="d"><button class="lk" data-vs="${esc(t.vs)}">${esc(t.vs)}</button></td><td class="d"><a href="${esc(sfLink(t.vs))}" target="_blank" rel="noopener">לשיבוץ ↗</a></td></tr>`).join('')}
+      </tbody></table></div>`:'<div class="empty">כל הנסיעות בטווח הזה משובצות</div>'}</div>`;
+    return;
+  }
+  if(cur()==='free'){
     $('title').textContent='משגיחים זמינים לשיבוץ';$('htitle').textContent=rangeTxt;
     const all=new Set([...S.allNames,...S.trips.flatMap(t=>t.mashgichim||[])]);
     const days=Math.round((parse(b)-parse(a))/864e5)+1;
@@ -326,16 +477,21 @@ function renderRange(){
       if(q&&!n.toLowerCase().includes(q))continue;
       const ts=busy.get(n);
       if(!ts){free.push(n);continue}
-      // free days inside the range
-      let fd=0;for(let i=0;i<days;i++){const d=ymd(add(parse(a),i));if(!ts.some(t=>onDay(t,d)))fd++}
-      if(fd)part.push({n,fd,ts});
+      // free stretches inside the range: "free between date and date"
+      const segs=[];let fd=0,s0=null;
+      for(let i=0;i<=days;i++){
+        const d=i<days?ymd(add(parse(a),i)):null,free=d&&!ts.some(t=>onDay(t,d));
+        if(free){fd++;if(!s0)s0=d}
+        else if(s0){segs.push([s0,ymd(add(parse(d||b),d?-1:0))]);s0=null}
+      }
+      if(fd)part.push({n,fd,segs});
     }
     const nextTrip=n=>S.trips.filter(t=>(t.mashgichim||[]).includes(n)&&t.start_date>b&&status(t)!=='canc').sort(sortT)[0];
     const fchip=n=>{const nx=nextTrip(n);return `<div class="fchip"><b>${esc(n)}</b><span>${nx?'נסיעה הבאה: '+esc(fmtY(nx.start_date)):'אין נסיעה מתוכננת'}</span></div>`};
     $('main').innerHTML=`<div class="rv">
       <div class="sum"><h2>${free.length} זמינים בכל הטווח</h2><span>${rangeTxt}</span>${part.length?`<span>${part.length} זמינים בחלק מהימים</span>`:''}</div>
       <div class="chips">${free.map(fchip).join('')||'<div class="empty">אין משגיח פנוי בכל הטווח</div>'}</div>
-      ${part.length?`<h3 style="margin:8px 0 0">זמינים בחלק מהימים</h3><div class="chips">${part.map(x=>`<div class="fchip part"><b>${esc(x.n)}</b><span>${x.fd} ימים פנויים · משובץ: ${x.ts.map(t=>esc(fmtY(t.start_date)+'–'+fmtY(t.end_date||t.start_date))).join(', ')}</span></div>`).join('')}</div>`:''}
+      ${part.length?`<h3 style="margin:8px 0 0">זמינים בחלק מהימים</h3><div class="chips">${part.map(x=>`<div class="fchip part"><b>${esc(x.n)}</b>${x.segs.map(([p,q])=>`<span class="fr">פנוי ${p===q?'ב-'+esc(fmtY(p)):'מ-'+esc(fmtY(p))+' עד '+esc(fmtY(q))}</span>`).join('')}</div>`).join('')}</div>`:''}
       <div style="color:var(--mut);font-size:13px">רשימת המשגיחים נלקחת מכל השיבוצים השמורים במאגר (${all.size} משגיחים).</div></div>`;
     return;
   }
@@ -434,24 +590,30 @@ function close(){$('dlg').classList.add('hide')}
 $('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')close()});
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape')close();
-  if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)||!$('dlg').classList.contains('hide'))return;
+  if(S.sec!=='cal'||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)||!$('dlg').classList.contains('hide'))return;
   if(e.key==='ArrowLeft')step(1);if(e.key==='ArrowRight')step(-1);
 });
 
 // ---------- events ----------
 $('main').addEventListener('click',e=>{
+  const k=e.target.closest('[data-go]');if(k){S.rf=k.dataset.a;S.rt=k.dataset.b;S.sec='asg';S.aview=k.dataset.go;S.m='';save();go();return}
+  const sg=e.target.closest('[data-sug]');if(sg){e.preventDefault();const t=S.trips.find(x=>x.vs===sg.dataset.sug);if(t){S.rf=t.start_date;S.rt=t.end_date||t.start_date;S.imp=(t.importer||'').trim();$('imp').value=S.imp;S.sec='asg';S.aview='sug';save();go()}return}
   const b=e.target.closest('[data-vs]');if(b){openTrip(b.dataset.vs);return}
-  const mm=e.target.closest('[data-m]');if(mm){S.m=mm.dataset.m;$('fm').value=S.m;S.date=parse(mm.dataset.d);S.view='day';go();return}
-  const m=e.target.closest('.more,.cell,[data-day]');if(m){S.date=parse(m.dataset.d||m.dataset.day);S.view='day';go()}
+  const mm=e.target.closest('[data-m]');if(mm){S.m=mm.dataset.m;$('fm').value=S.m;S.date=parse(mm.dataset.d);S.view='day';save();go();return}
+  const m=e.target.closest('.more,.cell,[data-day]');if(m){S.date=parse(m.dataset.d||m.dataset.day);S.view='day';save();go()}
 });
-$('views').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){S.view=v;try{localStorage.setItem('mv',v)}catch(x){}go()}});
-$('views2').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){S.view=v;try{localStorage.setItem('mv',v)}catch(x){}go()}});
+function save(){try{localStorage.setItem('mv',S.view);localStorage.setItem('msec',S.sec);localStorage.setItem('mav',S.aview)}catch(x){}}
+$('side').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(b){S.sec=b.dataset.sec;save();go()}});
+$('out').onclick=async()=>{if(sb)await sb.auth.signOut();location.reload()};
+$('views').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){S.view=v;save();go()}});
+$('views2').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){S.aview=v;save();go()}});
 $('rf').onchange=e=>{if(e.target.value){S.rf=e.target.value;if(S.rt<S.rf)S.rt=S.rf;go()}};
 $('rt').onchange=e=>{if(e.target.value){S.rt=e.target.value;if(S.rt<S.rf)S.rf=S.rt;go()}};
 $('rbar').addEventListener('click',e=>{const n=e.target.dataset.r;if(n!==undefined){S.rf=todayS();S.rt=ymd(add(new Date(),+n));go()}});
 function step(n){const d=S.date;S.date=S.view==='month'?new Date(d.getFullYear(),d.getMonth()+n,1):add(d,S.view==='week'?7*n:n);go()}
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('tod').onclick=()=>{S.date=new Date();go()};
 $('q').oninput=e=>{S.q=e.target.value;render()};
+$('imp').oninput=e=>{S.imp=e.target.value.trim();render()};
 $('fm').onchange=e=>{S.m=e.target.value;render()};
 async function go(force){render();await load(force);render()}
 
@@ -459,7 +621,7 @@ async function go(force){render();await load(force);render()}
 async function start(){
   $('login').classList.add('hide');$('app').classList.remove('hide');
   await go(true);
-  loadNames().then(()=>{if(RV(S.view))render()});
+  loadNames().then(()=>{if(S.sec!=='cal')render()});
   setInterval(()=>go(true),3*60*1000);
 }
 $('lf').onsubmit=async e=>{
