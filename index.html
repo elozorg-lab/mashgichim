@@ -73,7 +73,13 @@ header h1 small{font-size:13px;color:var(--mut);font-weight:400}
 .seg button.on{background:var(--acc);color:#fff}
 .nav{display:flex;gap:4px;align-items:center}
 .nav .btn{min-width:40px;padding:8px 10px}
-#q{width:190px}#fm{max-width:190px}#imp{width:220px}
+#q{width:190px}#fm{max-width:190px}#imp{width:260px}
+.impw{position:relative}
+.impdd{position:absolute;top:calc(100% + 4px);inset-inline-start:0;z-index:30;width:320px;max-height:320px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.15)}
+.impdd div{padding:7px 12px;cursor:pointer;font-size:14px;display:flex;justify-content:space-between;gap:10px}
+.impdd div span{color:var(--mut);font-size:12px;white-space:nowrap}
+.impdd div:hover,.impdd div.on{background:light-dark(#eef4ff,#22314a)}
+.impdd .none{color:var(--mut);cursor:default}
 .fchip.exp{border-inline-start-color:#2563eb}.fchip.bz{border-inline-start-color:var(--line);opacity:.85}
 .fchip .ex{color:#2563eb;font-weight:600}.fchip .bzt{color:var(--red)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px max(2vw,12px);font-size:13px;color:var(--mut);align-items:center}
@@ -192,7 +198,7 @@ main{padding:0 max(2vw,16px) 28px}
    <div class="seg" id="views2">
     <button data-v="need">ממתינים לשיבוץ</button><button data-v="sug">הצעת משגיח</button><button data-v="free">זמינים</button><button data-v="busy">משובצים</button>
    </div>
-   <input id="imp" class="hide" type="search" list="impl" placeholder="יבואן (לא חובה)" autocomplete="off"><datalist id="impl"></datalist>
+   <div class="impw hide" id="impw"><input id="imp" type="search" placeholder="יבואן (לא חובה) - הקלד או בחר" autocomplete="off"><div class="impdd hide" id="impdd"></div></div>
    <input id="q" type="search" placeholder="חיפוש: מפעל, יבואן, VS">
    <select id="fm"><option value="">כל המשגיחים</option></select>
    <div class="rbar hide" id="rbar">
@@ -329,8 +335,9 @@ async function loadNames(){
   S.hist=rows.map(normT);
   const set=new Set();S.hist.forEach(t=>t.mashgichim.forEach(n=>set.add(n)));
   S.allNames=[...set].sort((a,b)=>a.localeCompare(b,'he'));fillMash();
-  const imps=[...new Set(S.hist.map(t=>(t.importer||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
-  $('impl').innerHTML=imps.map(x=>`<option value="${esc(x)}">`).join('');
+  // importers with trip counts, most frequent first (for the importer picker)
+  const ic=new Map();S.hist.forEach(t=>{const x=(t.importer||'').trim();if(x)ic.set(x,(ic.get(x)||0)+1)});
+  S.imps=[...ic].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'he'));
 }
 function fillMash(){
   const set=new Set(S.allNames);S.trips.forEach(t=>(t.mashgichim||[]).forEach(n=>set.add(n)));
@@ -347,7 +354,7 @@ function render(){
   $('calctl').classList.toggle('hide',!cal);$('views2').classList.toggle('hide',S.sec!=='asg');
   $('rbar').classList.toggle('hide',!rv);$('q').classList.toggle('hide',dash);
   document.querySelector('.legend').classList.toggle('hide',!cal);$('fm').classList.toggle('hide',dash||v==='free'||v==='need'||v==='sug');
-  $('imp').classList.toggle('hide',v!=='sug');if(v==='sug')$('q').classList.add('hide');
+  $('impw').classList.toggle('hide',v!=='sug');if(v==='sug')$('q').classList.add('hide');
   if(dash){renderDash();return}
   if(rv){renderRange();return}
   const U={month:['חודש קודם','חודש הבא'],week:['שבוע קודם','שבוע הבא'],day:['יום קודם','יום הבא']}[S.view];
@@ -613,7 +620,25 @@ $('rbar').addEventListener('click',e=>{const n=e.target.dataset.r;if(n!==undefin
 function step(n){const d=S.date;S.date=S.view==='month'?new Date(d.getFullYear(),d.getMonth()+n,1):add(d,S.view==='week'?7*n:n);go()}
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('tod').onclick=()=>{S.date=new Date();go()};
 $('q').oninput=e=>{S.q=e.target.value;render()};
-$('imp').oninput=e=>{S.imp=e.target.value.trim();render()};
+// importer picker: opens on click, filters while typing, arrows + Enter to choose
+let impSel=-1;
+function impList(){
+  const k=impKey($('imp').value),dd=$('impdd');
+  const m=(S.imps||[]).filter(([x])=>!k||impKey(x).includes(k)).slice(0,40);impSel=-1;
+  dd.innerHTML=m.length?m.map(([x,n])=>`<div data-imp="${esc(x)}">${esc(x)}<span>${n} נסיעות</span></div>`).join(''):`<div class="none">${S.imps?'לא נמצא יבואן כזה':'טוען רשימת יבואנים…'}</div>`;
+  dd.classList.remove('hide');
+}
+function impPick(x){$('imp').value=x;S.imp=x;$('impdd').classList.add('hide');render()}
+$('imp').onfocus=impList;$('imp').onclick=impList;
+$('imp').oninput=e=>{S.imp=e.target.value.trim();impList();render()};
+$('imp').onkeydown=e=>{
+  const it=[...$('impdd').querySelectorAll('[data-imp]')];
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!it.length)return;impSel=(impSel+(e.key==='ArrowDown'?1:-1)+it.length)%it.length;it.forEach((d,i)=>d.classList.toggle('on',i===impSel));it[impSel].scrollIntoView({block:'nearest'})}
+  else if(e.key==='Enter'&&impSel>=0){e.preventDefault();impPick(it[impSel].dataset.imp)}
+  else if(e.key==='Escape')$('impdd').classList.add('hide');
+};
+$('impdd').addEventListener('mousedown',e=>{const d=e.target.closest('[data-imp]');if(d){e.preventDefault();impPick(d.dataset.imp)}});
+$('imp').onblur=()=>setTimeout(()=>$('impdd').classList.add('hide'),150);
 $('fm').onchange=e=>{S.m=e.target.value;render()};
 async function go(force){render();await load(force);render()}
 
