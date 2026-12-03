@@ -143,9 +143,9 @@ main{padding:0 max(2vw,12px) 24px}
 {
 const SB_URL='https://rztpqpsdfdplkwcxxxtg.supabase.co';
 const SB_KEY='sb_publishable_scNERIPssGjntuNaNU6VPw_vaEjVlT9';
-// Salesforce link: the VS number is added at the end, or replaces {vs} if the link contains it. Empty = feature off.
-const SF_URL='';
-const sfLink=vs=>!SF_URL||!vs?'':(SF_URL.includes('{vs}')?SF_URL.replace('{vs}',encodeURIComponent(vs)):SF_URL+encodeURIComponent(vs));
+// Salesforce: opens a global search for the VS number (record ids are not in the emails)
+const SF_BASE='https://bdzjlm.lightning.force.com/one/one.app#';
+const sfLink=vs=>{if(!vs)return '';const j=JSON.stringify({componentDef:'forceSearch:search',attributes:{term:vs,scopeMap:{type:'TOP_RESULTS'},context:{disableSpellCorrection:false,SEARCH_ACTIVITY:{term:vs}}}});return SF_BASE+btoa(unescape(encodeURIComponent(j)))};
 const H=window.hebcal;
 const LOCAL=Array.isArray(window.LOCAL_TRIPS);
 const sb=!LOCAL&&window.supabase?window.supabase.createClient(SB_URL,SB_KEY):null;
