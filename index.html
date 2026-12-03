@@ -471,7 +471,7 @@ function renderRange(){
     $('main').innerHTML=`<div class="rv">
       <div class="sum"><h2>${list.length} נסיעות בלי משגיח</h2><span>${rangeTxt}</span></div>
       ${list.length?`<div class="scroll"><table class="tbl stack"><thead><tr><th>מתי</th><th>מתאריך</th><th>עד תאריך</th><th>מפעל</th><th>יבואן</th><th>מדינה</th><th>מספר</th><th></th></tr></thead><tbody>
-      ${list.map(t=>`<tr><td class="d" style="color:${t.start_date<=td?'var(--red)':'var(--act)'};font-weight:600">${when(t)}</td><td class="d">${esc(fmtY(t.start_date))}</td><td class="d">${esc(fmtY(t.end_date||t.start_date))}</td><td>${esc(t.factory||'—')}</td><td>${esc(t.importer||'—')}</td><td>${esc(t.country||'')}</td><td class="d"><button class="lk" data-vs="${esc(t.vs)}">${esc(t.vs)}</button></td><td class="d"><a href="${esc(sfLink(t.vs))}" target="_blank" rel="noopener">לשיבוץ ↗</a></td></tr>`).join('')}
+      ${list.map(t=>`<tr><td class="d" style="color:${t.start_date<=td?'var(--red)':'var(--act)'};font-weight:600">${when(t)}</td><td class="d">${esc(fmtY(t.start_date))}</td><td class="d">${esc(fmtY(t.end_date||t.start_date))}</td><td>${esc(t.factory||'—')}</td><td>${esc(t.importer||'—')}</td><td>${esc(t.country||'')}</td><td class="d"><button class="lk" data-sug="${esc(t.vs)}" title="מי מתאים לנסיעה הזו?">${esc(t.vs)}</button></td><td class="d"><a href="${esc(sfLink(t.vs))}" target="_blank" rel="noopener">לשיבוץ ↗</a></td></tr>`).join('')}
       </tbody></table></div>`:'<div class="empty">כל הנסיעות בטווח הזה משובצות</div>'}</div>`;
     return;
   }
