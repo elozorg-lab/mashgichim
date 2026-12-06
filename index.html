@@ -74,7 +74,7 @@ header h1 small{font-size:13px;color:var(--mut);font-weight:400}
 .nav{display:flex;gap:4px;align-items:center}
 .nav .btn{min-width:40px;padding:8px 10px}
 #q{width:190px}#fm{max-width:190px}#imp{width:260px}
-.impw{position:relative}
+.impw{position:relative;display:flex;gap:8px;flex-wrap:wrap}#msq{width:180px}
 .impdd{position:absolute;top:calc(100% + 4px);inset-inline-start:0;z-index:30;width:320px;max-height:320px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.15)}
 .impdd div{padding:7px 12px;cursor:pointer;font-size:14px;display:flex;justify-content:space-between;gap:10px}
 .impdd div span{color:var(--mut);font-size:12px;white-space:nowrap}
@@ -198,7 +198,7 @@ main{padding:0 max(2vw,16px) 28px}
    <div class="seg" id="views2">
     <button data-v="need">ממתינים לשיבוץ</button><button data-v="sug">הצעת משגיח</button><button data-v="free">זמינים</button><button data-v="busy">משובצים</button>
    </div>
-   <div class="impw hide" id="impw"><input id="imp" type="search" placeholder="מפעל (לא חובה) - הקלד או בחר" autocomplete="off"><div class="impdd hide" id="impdd"></div></div>
+   <div class="impw hide" id="impw"><input id="imp" type="search" placeholder="מפעל (לא חובה) - הקלד או בחר" autocomplete="off"><div class="impdd hide" id="impdd"></div><input id="msq" type="search" placeholder="חיפוש משגיח" autocomplete="off"></div>
    <input id="q" type="search" placeholder="חיפוש: מפעל, יבואן, VS">
    <select id="fm"><option value="">כל המשגיחים</option></select>
    <div class="rbar hide" id="rbar">
@@ -272,7 +272,7 @@ function hebEvents(from,to){
 // ---------- state ----------
 const S={sec:'dash',view:'month',aview:'need',date:new Date(),trips:[],loaded:'',q:'',m:''};
 try{const v=localStorage.getItem('mv');if(['month','week','day'].includes(v))S.view=v;const s=localStorage.getItem('msec');if(s)S.sec=s;const a=localStorage.getItem('mav');if(a)S.aview=a}catch(e){}
-S.rf=todayS();S.rt=ymd(add(new Date(),6));S.allNames=[];S.hist=null;S.imp='';
+S.rf=todayS();S.rt=ymd(add(new Date(),6));S.allNames=[];S.hist=null;S.imp='';S.msq='';
 const RV=v=>v==='free'||v==='busy'||v==='need'||v==='sug';
 const overlap=(t,a,b)=>t.start_date&&t.start_date<=b&&(t.end_date||t.start_date)>=a;
 const fmtY=s=>{if(!s)return '—';const d=parse(s);return `${d.getDate()}/${d.getMonth()+1}/${String(d.getFullYear()).slice(2)}`};
@@ -430,7 +430,8 @@ function renderSug(a,b,rangeTxt,busy){
       e.all++;if(t.start_date>e.last)e.last=t.start_date;
       if(ik&&impKey(t.factory).includes(ik)){e.imp++;if(t.start_date>e.lastImp)e.lastImp=t.start_date}}}
   const pool=new Set([...S.allNames,...ex.keys()]);
-  const list=[...pool].map(n=>{const ts=busy.get(n)||[];
+  const mq=(S.msq||'').trim().toLowerCase();
+  let list=[...pool].filter(n=>!mq||n.toLowerCase().includes(mq)).map(n=>{const ts=busy.get(n)||[];
     let fd=0;for(let i=0;i<days;i++){const d=ymd(add(parse(a),i));if(!ts.some(t=>onDay(t,d)))fd++}
     const e=ex.get(n)||{imp:0,all:0,last:'',lastImp:''};
     return {n,fd,full:fd===days,ts,...e}});
@@ -441,14 +442,15 @@ function renderSug(a,b,rangeTxt,busy){
     return `<div class="fchip ${cls}"><b>${esc(x.n)}</b>${st}
       ${ik?`<span class="${x.imp?'ex':''}">${x.imp?`היה במפעל ${x.imp} פעמים · אחרון ${esc(fmtY(x.lastImp))}`:'לא היה במפעל הזה'}</span>`:''}
       <span>${x.all} נסיעות במאגר${x.last?' · אחרונה '+esc(fmtY(x.last)):''}</span></div>`};
-  const top=list.filter(x=>x.full&&x.imp),free=list.filter(x=>x.full&&!x.imp),part=list.filter(x=>!x.full&&x.fd),bz=list.filter(x=>!x.fd&&x.imp);
+  const top=list.filter(x=>x.full&&x.imp),free=list.filter(x=>x.full&&!x.imp),part=list.filter(x=>!x.full&&x.fd),bz=list.filter(x=>!x.fd&&(x.imp||mq));
   const sec=(h,arr,empty)=>`<h3 style="margin:8px 0 0">${h} (${arr.length})</h3>${arr.length?`<div class="chips">${arr.map(chip).join('')}</div>`:`<div class="empty">${empty}</div>`}`;
   $('main').innerHTML=`<div class="rv">
     <div class="sum"><h2>מי מתאים?</h2><span>${rangeTxt} · ${days} ימים</span>${S.imp?`<span>מפעל: ${esc(S.imp)}</span>`:'<span style="color:var(--mut)">בחר מפעל למעלה כדי לראות מי כבר היה בו</span>'}</div>
     ${ik?sec('מומלצים: פנויים וכבר היו במפעל',top,'אין משגיח פנוי שכבר היה במפעל הזה'):''}
     ${sec(ik?'פנויים, בלי ניסיון במפעל':'פנויים בכל הטווח',free,'אין')}
     ${sec('פנויים בחלק מהימים',part,'אין')}
-    ${ik&&bz.length?sec('מכירים את המפעל אבל תפוסים',bz,''):''}
+    ${(ik||mq)&&bz.length?sec(mq?'תפוסים בכל הטווח':'מכירים את המפעל אבל תפוסים',bz,''):''}
+    ${mq&&!list.length?'<div class="empty">לא נמצא משגיח בשם הזה</div>':''}
     <div style="color:var(--mut);font-size:13px">הדירוג: פנוי בכל הטווח, אחר כך מספר הפעמים במפעל, ימים פנויים וניסיון כללי. ההיסטוריה מכל ${(S.hist||[]).length} הנסיעות במאגר.</div></div>`;
 }
 
@@ -628,7 +630,18 @@ function impList(){
   dd.innerHTML=m.length?m.map(([x,n,sub])=>`<div data-imp="${esc(x)}"><b style="font-weight:500">${esc(x)}<small style="display:block;color:var(--mut);font-weight:400">${esc(sub||'')}</small></b><span>${n} נסיעות</span></div>`).join(''):`<div class="none">${S.imps?'לא נמצא מפעל כזה':'טוען רשימת מפעלים…'}</div>`;
   dd.classList.remove('hide');
 }
-function impPick(x){$('imp').value=x;S.imp=x;$('impdd').classList.add('hide');render()}
+// picking a factory sets the dates it asked for: its waiting (unassigned) trip first, else its next trip, else its last one
+function factoryDates(x){
+  const td=todayS(),ts=(S.hist||S.trips).filter(t=>(t.factory||'').trim()===x&&t.start_date&&status(t)!=='canc');
+  const open=ts.filter(t=>(t.end_date||t.start_date)>=td).sort(sortT);
+  return open.find(t=>!(t.mashgichim||[]).length)||open[0]||ts.sort(sortT).pop();
+}
+function impPick(x){
+  $('imp').value=x;S.imp=x;$('impdd').classList.add('hide');
+  const t=factoryDates(x);if(t){S.rf=t.start_date;S.rt=t.end_date||t.start_date}
+  go();
+}
+$('msq').oninput=e=>{S.msq=e.target.value;render()};
 $('imp').onfocus=impList;$('imp').onclick=impList;
 $('imp').oninput=e=>{S.imp=e.target.value.trim();impList();render()};
 $('imp').onkeydown=e=>{
