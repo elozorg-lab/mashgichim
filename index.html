@@ -552,12 +552,12 @@ function renderRange(){
   if(cur()==='need'){
     $('title').textContent='נסיעות ממתינות לשיבוץ';$('htitle').textContent=rangeTxt;
     const td=todayS();
-    const list=inR.filter(t=>status(t)==='un'&&(!q||[t.vs,t.factory,t.importer,t.country].join(' ').toLowerCase().includes(q))).sort(sortT);
+    const list=inR.filter(t=>status(t)==='un'&&(!q||[t.vs,t.factory,t.importer,t.country,t.request_type].join(' ').toLowerCase().includes(q))).sort(sortT);
     const when=t=>{const n=Math.round((parse(t.start_date)-parse(td))/864e5);return n<0?'התחילה':n===0?'היום':n===1?'מחר':`בעוד ${n} ימים`};
     $('main').innerHTML=`<div class="rv">
       <div class="sum"><h2>${list.length} נסיעות בלי משגיח</h2><span>${rangeTxt}</span></div>
-      ${list.length?`<div class="scroll"><table class="tbl stack"><thead><tr><th>מתי</th><th>מתאריך</th><th>עד תאריך</th><th>מפעל</th><th>יבואן</th><th>מדינה</th><th>מספר</th><th></th></tr></thead><tbody>
-      ${list.map(t=>`<tr><td class="d" style="color:${t.start_date<=td?'var(--red)':'var(--act)'};font-weight:600">${when(t)}</td><td class="d">${esc(fmtY(t.start_date))}</td><td class="d">${esc(fmtY(t.end_date||t.start_date))}</td><td>${esc(t.factory||'—')}</td><td>${esc(t.importer||'—')}</td><td>${esc(t.country||'')}</td><td class="d"><button class="lk" data-sug="${esc(t.vs)}" title="מי מתאים לנסיעה הזו?">${esc(t.vs)}</button></td><td class="d"><a href="${esc(sfLink(t.vs))}" target="_blank" rel="noopener">לשיבוץ ↗</a></td></tr>`).join('')}
+      ${list.length?`<div class="scroll"><table class="tbl stack"><thead><tr><th>מתי</th><th>מתאריך</th><th>עד תאריך</th><th>מפעל</th><th>יבואן</th><th>מדינה</th><th>סוג ביקור</th><th>מספר</th><th></th></tr></thead><tbody>
+      ${list.map(t=>`<tr><td class="d" style="color:${t.start_date<=td?'var(--red)':'var(--act)'};font-weight:600">${when(t)}</td><td class="d">${esc(fmtY(t.start_date))}</td><td class="d">${esc(fmtY(t.end_date||t.start_date))}</td><td>${esc(t.factory||'—')}</td><td>${esc(t.importer||'—')}</td><td>${esc(t.country||'')}</td><td>${esc(t.request_type||'—')}</td><td class="d"><button class="lk" data-sug="${esc(t.vs)}" title="מי מתאים לנסיעה הזו?">${esc(t.vs)}</button></td><td class="d"><a href="${esc(sfLink(t.vs))}" target="_blank" rel="noopener">לשיבוץ ↗</a></td></tr>`).join('')}
       </tbody></table></div>`:'<div class="empty">כל הנסיעות בטווח הזה משובצות</div>'}</div>`;
     return;
   }
@@ -593,14 +593,14 @@ function renderRange(){
   let names=[...busy.keys()].filter(n=>!S.m||n===S.m).sort((x,y)=>x.localeCompare(y,'he'));
   const rows=[];
   for(const n of names){
-    const ts=busy.get(n).filter(t=>!q||[n,t.vs,t.factory,t.importer,t.country].join(' ').toLowerCase().includes(q)).sort(sortT);
+    const ts=busy.get(n).filter(t=>!q||[n,t.vs,t.factory,t.importer,t.country,t.request_type].join(' ').toLowerCase().includes(q)).sort(sortT);
     ts.forEach((t,i)=>rows.push({n,t,first:i===0,span:ts.length}));
   }
   const un=inR.filter(t=>!(t.mashgichim||[]).length).length;
   $('main').innerHTML=`<div class="rv">
     <div class="sum"><h2>${names.length} משגיחים משובצים</h2><span>${rangeTxt}</span><span>${rows.length} שיבוצים</span>${un?`<span style="color:var(--red)">${un} נסיעות ללא משגיח</span>`:''}</div>
-    ${rows.length?`<div class="scroll"><table class="tbl stack"><thead><tr><th>משגיח</th><th>מתאריך</th><th>עד תאריך</th><th>יבואן</th><th>מפעל</th><th>מספר</th></tr></thead><tbody>
-    ${rows.map(r=>{const st=status(r.t);return `<tr class="${r.first?'first':''}"><td class="n">${r.first?esc(r.n):''}</td><td class="d"><i class="dot s-${st}"></i>${esc(fmtY(r.t.start_date))}</td><td class="d">${esc(fmtY(r.t.end_date||r.t.start_date))}</td><td>${esc(r.t.importer||'—')}</td><td>${esc(r.t.factory||'—')}</td><td class="d"><button class="lk" data-vs="${esc(r.t.vs)}">${esc(r.t.vs)}</button></td></tr>`}).join('')}
+    ${rows.length?`<div class="scroll"><table class="tbl stack"><thead><tr><th>משגיח</th><th>מתאריך</th><th>עד תאריך</th><th>יבואן</th><th>מפעל</th><th>סוג ביקור</th><th>מספר</th></tr></thead><tbody>
+    ${rows.map(r=>{const st=status(r.t);return `<tr class="${r.first?'first':''}"><td class="n">${r.first?esc(r.n):''}</td><td class="d"><i class="dot s-${st}"></i>${esc(fmtY(r.t.start_date))}</td><td class="d">${esc(fmtY(r.t.end_date||r.t.start_date))}</td><td>${esc(r.t.importer||'—')}</td><td>${esc(r.t.factory||'—')}</td><td>${esc(r.t.request_type||'—')}</td><td class="d"><button class="lk" data-vs="${esc(r.t.vs)}">${esc(r.t.vs)}</button></td></tr>`}).join('')}
     </tbody></table></div>`:'<div class="empty">אין שיבוצים בטווח הזה</div>'}</div>`;
 }
 
