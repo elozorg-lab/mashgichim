@@ -223,7 +223,7 @@ main{padding:0 max(2vw,16px) 28px}
     </div>
    </div>
    <div class="seg" id="views2">
-    <button data-v="need">ממתינים לשיבוץ</button><button data-v="sug">הצעת משגיח</button><button data-v="free">זמינים</button><button data-v="busy">משובצים</button>
+    <button data-v="need">ממתינים לשיבוץ</button><button data-v="sug">הצעת משגיח</button><button data-v="free">זמינים</button><button data-v="busy">משובצים</button><button data-v="long">ביקורים ארוכים</button>
    </div>
    <div class="impw hide" id="impw"><input id="imp" type="search" placeholder="מפעל (לא חובה) - הקלד או בחר" autocomplete="off"><div class="impdd hide" id="impdd"></div><input id="msq" type="search" placeholder="חיפוש משגיח" autocomplete="off"></div>
    <input id="q" type="search" placeholder="חיפוש: מפעל, יבואן, VS">
@@ -300,6 +300,9 @@ const S={sec:'dash',view:'month',aview:'need',date:new Date(),trips:[],loaded:''
 try{const v=localStorage.getItem('mv');if(['month','week','day'].includes(v))S.view=v;const s=localStorage.getItem('msec');if(s)S.sec=s;const a=localStorage.getItem('mav');if(a)S.aview=a}catch(e){}
 S.rf=todayS();S.rt=ymd(add(new Date(),6));S.allNames=[];S.hist=null;S.imp='';S.msq='';
 const RV=v=>v==='free'||v==='busy'||v==='need'||v==='sug';
+// long visits: not a production order and 90+ days in a row (recurring / first visits spread over months).
+// they live only in their own tab, apart from the regular assignments (and from who-is-busy).
+const LONG=t=>!!(t.start_date&&t.end_date&&!/ייצור/.test(t.request_type||'')&&(parse(t.end_date)-parse(t.start_date))/864e5>=90);
 const overlap=(t,a,b)=>t.start_date&&t.start_date<=b&&(t.end_date||t.start_date)>=a;
 const fmtY=s=>{if(!s)return '—';const d=parse(s);return `${d.getDate()}/${d.getMonth()+1}/${String(d.getFullYear()).slice(2)}`};
 // status by date: not started yet = planned; from the first day on, every day of the trip = active; after the end = done.
@@ -315,7 +318,7 @@ function status(t){
 }
 function visible(){
   const q=S.q.trim().toLowerCase();
-  return S.trips.filter(t=>t.start_date&&(!S.m||(t.mashgichim||[]).includes(S.m))&&
+  return S.trips.filter(t=>t.start_date&&!LONG(t)&&(!S.m||(t.mashgichim||[]).includes(S.m))&&
     (!q||[t.vs,t.factory,t.importer,t.country,...(t.mashgichim||[])].join(' ').toLowerCase().includes(q)));
 }
 const onDay=(t,d)=>t.start_date<=d&&(t.end_date||t.start_date)>=d;
@@ -382,6 +385,7 @@ function render(){
   document.querySelector('.legend').classList.toggle('hide',!cal&&S.sec!=='asg');$('fm').classList.toggle('hide',dash||v==='free'||v==='need'||v==='sug');
   $('impw').classList.toggle('hide',v!=='sug');if(v==='sug')$('q').classList.add('hide');
   if(v==='users'){$('q').classList.add('hide');$('fm').classList.add('hide');renderUsers();return}
+  if(v==='long'){$('fm').classList.add('hide');renderLong();return}
   if(dash){renderDash();return}
   if(rv){renderRange();return}
   const U={month:['חודש קודם','חודש הבא'],week:['שבוע קודם','שבוע הבא'],day:['יום קודם','יום הבא']}[S.view];
@@ -470,7 +474,7 @@ function renderDash(){
     {k:'day',name:'היום',sub:`${DAYS[now.getDay()]} ${now.getDate()}/${now.getMonth()+1}`,a:td,b:td},
     {k:'week',name:'השבוע',sub:`שבוע ${weekNo(ws)}`,a:ymd(ws),b:ymd(add(ws,6))},
     {k:'month',name:'החודש',sub:MONTHS[now.getMonth()],a:ymd(new Date(now.getFullYear(),now.getMonth(),1)),b:ymd(new Date(now.getFullYear(),now.getMonth()+1,0))}];
-  const live=S.trips.filter(t=>status(t)!=='canc');
+  const live=S.trips.filter(t=>status(t)!=='canc'&&!LONG(t));
   const tiles=P.map(p=>{
     const ts=live.filter(t=>overlap(t,p.a,p.b)),un=ts.filter(t=>!(t.mashgichim||[]).length).length,ok=ts.length-un;
     const pct=ts.length?Math.round(ok/ts.length*100):100;
@@ -544,7 +548,7 @@ function renderRange(){
   $('rf').value=S.rf;$('rt').value=S.rt;
   const rangeTxt=a===b?fmtY(a):`${fmtY(a)} – ${fmtY(b)}`;
   const q=S.q.trim().toLowerCase();
-  const inR=S.trips.filter(t=>overlap(t,a,b)&&status(t)!=='canc');
+  const inR=S.trips.filter(t=>overlap(t,a,b)&&status(t)!=='canc'&&!LONG(t));
   // per mashgiach: trips that touch the range
   const busy=new Map();
   inR.forEach(t=>(t.mashgichim||[]).forEach(n=>{(busy.get(n)||busy.set(n,[]).get(n)).push(t)}));
@@ -579,7 +583,7 @@ function renderRange(){
       }
       if(fd)part.push({n,fd,segs});
     }
-    const nextTrip=n=>S.trips.filter(t=>(t.mashgichim||[]).includes(n)&&t.start_date>b&&status(t)!=='canc').sort(sortT)[0];
+    const nextTrip=n=>S.trips.filter(t=>(t.mashgichim||[]).includes(n)&&t.start_date>b&&status(t)!=='canc'&&!LONG(t)).sort(sortT)[0];
     const fchip=n=>{const nx=nextTrip(n);return `<div class="fchip"><b>${esc(n)}</b><span>${nx?'נסיעה הבאה: '+esc(fmtY(nx.start_date)):'אין נסיעה מתוכננת'}</span></div>`};
     $('main').innerHTML=`<div class="rv">
       <div class="sum"><h2>${free.length} זמינים בכל הטווח</h2><span>${rangeTxt}</span>${part.length?`<span>${part.length} זמינים בחלק מהימים</span>`:''}</div>
@@ -602,6 +606,34 @@ function renderRange(){
     ${rows.length?`<div class="scroll"><table class="tbl stack"><thead><tr><th>משגיח</th><th>מתאריך</th><th>עד תאריך</th><th>יבואן</th><th>מפעל</th><th>סוג ביקור</th><th>מספר</th></tr></thead><tbody>
     ${rows.map(r=>{const st=status(r.t);return `<tr class="${r.first?'first':''}"><td class="n">${r.first?esc(r.n):''}</td><td class="d"><i class="dot s-${st}"></i>${esc(fmtY(r.t.start_date))}</td><td class="d">${esc(fmtY(r.t.end_date||r.t.start_date))}</td><td>${esc(r.t.importer||'—')}</td><td>${esc(r.t.factory||'—')}</td><td>${esc(r.t.request_type||'—')}</td><td class="d"><button class="lk" data-vs="${esc(r.t.vs)}">${esc(r.t.vs)}</button></td></tr>`}).join('')}
     </tbody></table></div>`:'<div class="empty">אין שיבוצים בטווח הזה</div>'}</div>`;
+}
+
+// ---------- long visits (own tab, not part of the regular assignments) ----------
+// loaded on their own: every long visit that has not ended yet, whatever the date range
+async function loadLong(){
+  const td=todayS();let rows=[];
+  if(LOCAL)rows=window.LOCAL_TRIPS.map(x=>normT({...x,...localEdits()[x.vs]}));
+  else for(let p=0;;p++){
+    const {data,error}=await sb.from('trips').select('*').gte('end_date',td).order('start_date').range(p*1000,p*1000+999);
+    if(error){S.long={err:error.message};render();return}
+    rows.push(...data);if(data.length<1000)break;
+  }
+  S.long=rows.map(normT).filter(t=>LONG(t)&&(t.end_date||'')>=td);render();
+}
+function renderLong(){
+  $('title').textContent='ביקורים ארוכים';$('htitle').textContent='ביקורים חוזרים וראשוניים לאורך 3 חודשים ומעלה (לא הזמנות ייצור)';
+  if(!S.long){$('main').innerHTML='<div class="empty">טוען…</div>';loadLong();return}
+  if(S.long.err){$('main').innerHTML=`<div class="empty">שגיאה בטעינה: ${esc(S.long.err)}</div>`;return}
+  const q=S.q.trim().toLowerCase();
+  const list=S.long.filter(t=>status(t)!=='canc'&&(!q||[t.vs,t.factory,t.importer,t.country,t.request_type,...(t.mashgichim||[])].join(' ').toLowerCase().includes(q))).sort(sortT);
+  const un=list.filter(t=>!(t.mashgichim||[]).length).length;
+  const months=t=>{const m=Math.round((parse(t.end_date)-parse(t.start_date))/864e5/30.44);return m>=24&&m%12===0?`${m/12} שנים`:`${m} חודשים`};
+  $('main').innerHTML=`<div class="rv">
+    <div class="sum"><h2>${list.length} ביקורים ארוכים</h2><span>פעילים ועתידיים</span>${un?`<span style="color:var(--red)">${un} בלי משגיח</span>`:''}</div>
+    ${list.length?`<div class="scroll"><table class="tbl stack"><thead><tr><th>מתאריך</th><th>עד תאריך</th><th>משך</th><th>מפעל</th><th>יבואן</th><th>מדינה</th><th>סוג ביקור</th><th>משגיח</th><th>מספר</th></tr></thead><tbody>
+    ${list.map(t=>{const st=status(t),m=(t.mashgichim||[]).join(', ');return `<tr><td class="d"><i class="dot s-${st}"></i>${esc(fmtY(t.start_date))}</td><td class="d">${esc(fmtY(t.end_date))}</td><td class="d">${months(t)}</td><td>${esc(t.factory||'—')}</td><td>${esc(t.importer||'—')}</td><td>${esc(t.country||'')}</td><td>${esc(t.request_type||'—')}</td><td>${m?esc(m):`<a href="${esc(sfLink(t.vs))}" target="_blank" rel="noopener" style="color:var(--red);font-weight:600">לא שובץ · לשיבוץ ↗</a>`}</td><td class="d"><button class="lk" data-vs="${esc(t.vs)}">${esc(t.vs)}</button></td></tr>`}).join('')}
+    </tbody></table></div>`:'<div class="empty">אין ביקורים ארוכים פעילים</div>'}
+    <div style="color:var(--mut);font-size:13px">ביקורים אלה לא נספרים בשיבוצים הרגילים, בסקירה ובחישוב מי תפוס.</div></div>`;
 }
 
 // month: per day, counts by status + the trips that START that day (busy days have dozens running at once)
@@ -657,7 +689,7 @@ function renderDay(){
 
 // ---------- details ----------
 function openTrip(vs){
-  const t=S.trips.find(x=>x.vs===vs);if(!t)return;const st=status(t);
+  const t=S.trips.find(x=>x.vs===vs)||(Array.isArray(S.long)&&S.long.find(x=>x.vs===vs));if(!t)return;const st=status(t);
   const row=(k,v)=>v?`<dt>${k}</dt><dd>${esc(v)}</dd>`:'';
   $('pane').innerHTML=`<div class="row" style="justify-content:space-between"><span class="pill s-${st}">${ST[st]}</span><button class="btn" id="xc">סגירה</button></div>
   <h2>${esc(t.factory||t.vs)}</h2>
@@ -759,7 +791,7 @@ $('imp').onkeydown=e=>{
 $('impdd').addEventListener('mousedown',e=>{const d=e.target.closest('[data-imp]');if(d){e.preventDefault();impPick(d.dataset.imp)}});
 $('imp').onblur=()=>setTimeout(()=>$('impdd').classList.add('hide'),150);
 $('fm').onchange=e=>{S.m=e.target.value;render()};
-async function go(force){render();await load(force);render()}
+async function go(force){if(force)S.long=null;render();await load(force);render()}
 
 // ---------- start ----------
 async function start(){
