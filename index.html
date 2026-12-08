@@ -84,7 +84,16 @@ header h1 small{font-size:13px;color:var(--mut);font-weight:400}
 .seg button.on{background:var(--acc);color:#fff}
 .nav{display:flex;gap:4px;align-items:center}
 .nav .btn{min-width:40px;padding:8px 10px}
-#q{width:190px}#fm{max-width:190px}#imp{width:260px}
+#q{width:190px}#imp{width:260px}
+.msel{position:relative}.msel>.btn{min-width:170px;max-width:220px;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msel>.btn.on{border-color:var(--acc);color:var(--acc);font-weight:600}
+.mdd{position:absolute;top:calc(100% + 4px);inset-inline-start:0;z-index:30;width:280px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:8px;display:grid;gap:6px}
+.mdd.hide{display:none}.mdd input[type=search]{width:100%}
+.mdd .mact{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.mdd .mact button{border:0;background:none;color:var(--acc);cursor:pointer;padding:0;font:inherit}
+#fml{max-height:320px;overflow:auto}
+#fml label{display:flex;gap:8px;align-items:center;padding:5px 6px;border-radius:6px;cursor:pointer;font-size:14px}
+#fml label:hover{background:light-dark(#eef4ff,#22314a)}#fml label.sel{font-weight:600}
 .impw{position:relative;display:flex;gap:8px;flex-wrap:wrap}#msq{width:180px}
 .impdd{position:absolute;top:calc(100% + 4px);inset-inline-start:0;z-index:30;width:320px;max-height:320px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.15)}
 .impdd div{padding:7px 12px;cursor:pointer;font-size:14px;display:flex;justify-content:space-between;gap:10px}
@@ -227,7 +236,9 @@ main{padding:0 max(2vw,16px) 28px}
    </div>
    <div class="impw hide" id="impw"><input id="imp" type="search" placeholder="מפעל (לא חובה) - הקלד או בחר" autocomplete="off"><div class="impdd hide" id="impdd"></div><input id="msq" type="search" placeholder="חיפוש משגיח" autocomplete="off"></div>
    <input id="q" type="search" placeholder="חיפוש: מפעל, יבואן, VS">
-   <select id="fm"><option value="">כל המשגיחים</option></select>
+   <div class="msel" id="fm"><button class="btn" id="fmb" type="button">כל המשגיחים ▾</button>
+    <div class="mdd hide" id="fmdd"><input id="fmq" type="search" placeholder="חיפוש שם" autocomplete="off"><div class="mact"><span id="fmn"></span><button type="button" id="fmc">נקה בחירה</button></div><div id="fml"></div></div>
+   </div>
    <div class="rbar hide" id="rbar">
     <label>מתאריך <input type="date" id="rf"></label>
     <label>עד תאריך <input type="date" id="rt"></label>
@@ -296,7 +307,9 @@ function hebEvents(from,to){
 }
 
 // ---------- state ----------
-const S={sec:'dash',view:'month',aview:'need',date:new Date(),trips:[],loaded:'',q:'',m:''};
+const S={sec:'dash',view:'month',aview:'need',date:new Date(),trips:[],loaded:'',q:'',m:[]};
+// mashgichim filter (several can be ticked): empty = everyone
+const mOk=ns=>!S.m.length||(ns||[]).some(n=>S.m.includes(n));
 try{const v=localStorage.getItem('mv');if(['month','week','day'].includes(v))S.view=v;const s=localStorage.getItem('msec');if(s)S.sec=s;const a=localStorage.getItem('mav');if(a)S.aview=a}catch(e){}
 S.rf=todayS();S.rt=ymd(add(new Date(),6));S.allNames=[];S.hist=null;S.imp='';S.msq='';
 const RV=v=>v==='free'||v==='busy'||v==='need'||v==='sug';
@@ -318,7 +331,7 @@ function status(t){
 }
 function visible(){
   const q=S.q.trim().toLowerCase();
-  return S.trips.filter(t=>t.start_date&&!LONG(t)&&(!S.m||(t.mashgichim||[]).includes(S.m))&&
+  return S.trips.filter(t=>t.start_date&&!LONG(t)&&mOk(t.mashgichim)&&
     (!q||[t.vs,t.factory,t.importer,t.country,...(t.mashgichim||[])].join(' ').toLowerCase().includes(q)));
 }
 const onDay=(t,d)=>t.start_date<=d&&(t.end_date||t.start_date)>=d;
@@ -370,9 +383,19 @@ async function loadNames(){
 }
 function fillMash(){
   const set=new Set(S.allNames);S.trips.forEach(t=>(t.mashgichim||[]).forEach(n=>set.add(n)));
-  const cur=S.m,sel=$('fm');
-  sel.innerHTML='<option value="">כל המשגיחים</option>'+[...set].sort((a,b)=>a.localeCompare(b,'he')).map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('');
+  S.m=S.m.filter(n=>set.has(n));
+  // ticked names on top, then everyone else by alphabet
+  const all=[...set].sort((a,b)=>a.localeCompare(b,'he')),on=all.filter(n=>S.m.includes(n));
+  $('fml').innerHTML=[...on,...all.filter(n=>!S.m.includes(n))].map(n=>{const c=S.m.includes(n);return `<label class="${c?'sel':''}"><input type="checkbox" value="${esc(n)}"${c?' checked':''}>${esc(n)}</label>`}).join('');
+  fmFind();fmText();
 }
+function fmText(){
+  const n=S.m.length;
+  $('fmb').textContent=(n===0?'כל המשגיחים':n===1?S.m[0]:`${n} משגיחים נבחרו`)+' ▾';
+  $('fmb').classList.toggle('on',n>0);$('fmb').title=S.m.join(', ');
+  $('fmn').textContent=n?`נבחרו ${n}`:'לא נבחר - מוצגים כולם';
+}
+function fmFind(){const k=$('fmq').value.trim();$('fml').querySelectorAll('label').forEach(l=>l.classList.toggle('hide',!!k&&!l.textContent.includes(k)))}
 
 // ---------- render ----------
 function render(){
@@ -382,10 +405,10 @@ function render(){
   const rv=RV(v),cal=S.sec==='cal',dash=v==='dash';
   $('calctl').classList.toggle('hide',!cal);$('views2').classList.toggle('hide',S.sec!=='asg');
   $('rbar').classList.toggle('hide',!rv);$('q').classList.toggle('hide',dash);
-  document.querySelector('.legend').classList.toggle('hide',!cal&&S.sec!=='asg');$('fm').classList.toggle('hide',dash||v==='free'||v==='need'||v==='sug');
+  document.querySelector('.legend').classList.toggle('hide',!cal&&S.sec!=='asg');$('fm').classList.toggle('hide',dash||v==='need'||v==='sug');if($('fm').classList.contains('hide'))$('fmdd').classList.add('hide');
   $('impw').classList.toggle('hide',v!=='sug');if(v==='sug')$('q').classList.add('hide');
   if(v==='users'){$('q').classList.add('hide');$('fm').classList.add('hide');renderUsers();return}
-  if(v==='long'){$('fm').classList.add('hide');renderLong();return}
+  if(v==='long'){renderLong();return}
   if(dash){renderDash();return}
   if(rv){renderRange();return}
   const U={month:['חודש קודם','חודש הבא'],week:['שבוע קודם','שבוע הבא'],day:['יום קודם','יום הבא']}[S.view];
@@ -572,6 +595,7 @@ function renderRange(){
     const free=[],part=[];
     for(const n of [...all].sort((x,y)=>x.localeCompare(y,'he'))){
       if(q&&!n.toLowerCase().includes(q))continue;
+      if(S.m.length&&!S.m.includes(n))continue;
       const ts=busy.get(n);
       if(!ts){free.push(n);continue}
       // free stretches inside the range: "free between date and date"
@@ -594,7 +618,7 @@ function renderRange(){
   }
   // assigned
   $('title').textContent='משגיחים משובצים';$('htitle').textContent=rangeTxt;
-  let names=[...busy.keys()].filter(n=>!S.m||n===S.m).sort((x,y)=>x.localeCompare(y,'he'));
+  let names=[...busy.keys()].filter(n=>mOk([n])).sort((x,y)=>x.localeCompare(y,'he'));
   const rows=[];
   for(const n of names){
     const ts=busy.get(n).filter(t=>!q||[n,t.vs,t.factory,t.importer,t.country,t.request_type].join(' ').toLowerCase().includes(q)).sort(sortT);
@@ -625,7 +649,7 @@ function renderLong(){
   if(!S.long){$('main').innerHTML='<div class="empty">טוען…</div>';loadLong();return}
   if(S.long.err){$('main').innerHTML=`<div class="empty">שגיאה בטעינה: ${esc(S.long.err)}</div>`;return}
   const q=S.q.trim().toLowerCase();
-  const list=S.long.filter(t=>status(t)!=='canc'&&(!q||[t.vs,t.factory,t.importer,t.country,t.request_type,...(t.mashgichim||[])].join(' ').toLowerCase().includes(q))).sort(sortT);
+  const list=S.long.filter(t=>status(t)!=='canc'&&mOk(t.mashgichim)&&(!q||[t.vs,t.factory,t.importer,t.country,t.request_type,...(t.mashgichim||[])].join(' ').toLowerCase().includes(q))).sort(sortT);
   const un=list.filter(t=>!(t.mashgichim||[]).length).length;
   const months=t=>{const m=Math.round((parse(t.end_date)-parse(t.start_date))/864e5/30.44);return m>=24&&m%12===0?`${m/12} שנים`:`${m} חודשים`};
   $('main').innerHTML=`<div class="rv">
@@ -721,10 +745,10 @@ document.addEventListener('keydown',e=>{
 
 // ---------- events ----------
 $('main').addEventListener('click',e=>{
-  const k=e.target.closest('[data-go]');if(k){S.rf=k.dataset.a;S.rt=k.dataset.b;S.sec='asg';S.aview=k.dataset.go;S.m='';save();go();return}
+  const k=e.target.closest('[data-go]');if(k){S.rf=k.dataset.a;S.rt=k.dataset.b;S.sec='asg';S.aview=k.dataset.go;S.m=[];fillMash();save();go();return}
   const sg=e.target.closest('[data-sug]');if(sg){e.preventDefault();const t=S.trips.find(x=>x.vs===sg.dataset.sug);if(t){S.rf=t.start_date;S.rt=t.end_date||t.start_date;S.imp=(t.factory||'').trim();$('imp').value=S.imp;S.sec='asg';S.aview='sug';save();go()}return}
   const b=e.target.closest('[data-vs]');if(b){openTrip(b.dataset.vs);return}
-  const mm=e.target.closest('[data-m]');if(mm){S.m=mm.dataset.m;$('fm').value=S.m;S.date=parse(mm.dataset.d);S.view='day';save();go();return}
+  const mm=e.target.closest('[data-m]');if(mm){S.m=[mm.dataset.m];fillMash();S.date=parse(mm.dataset.d);S.view='day';save();go();return}
   const m=e.target.closest('.more,.cell,[data-day]');if(m){S.date=parse(m.dataset.d||m.dataset.day);S.view='day';save();go()}
 });
 function save(){try{localStorage.setItem('mv',S.view);localStorage.setItem('msec',S.sec);localStorage.setItem('mav',S.aview)}catch(x){}}
@@ -790,7 +814,15 @@ $('imp').onkeydown=e=>{
 };
 $('impdd').addEventListener('mousedown',e=>{const d=e.target.closest('[data-imp]');if(d){e.preventDefault();impPick(d.dataset.imp)}});
 $('imp').onblur=()=>setTimeout(()=>$('impdd').classList.add('hide'),150);
-$('fm').onchange=e=>{S.m=e.target.value;render()};
+// mashgichim filter: tick several names; the list stays open until a click outside it
+$('fmb').onclick=()=>{const d=$('fmdd');d.classList.toggle('hide');if(!d.classList.contains('hide')){$('fmq').value='';fmFind();$('fmq').focus()}};
+$('fmq').oninput=fmFind;
+$('fmq').onkeydown=e=>{if(e.key==='Escape')$('fmdd').classList.add('hide')};
+$('fml').onchange=e=>{const c=e.target;if(c.type!=='checkbox')return;
+  S.m=c.checked?[...S.m,c.value]:S.m.filter(n=>n!==c.value);
+  c.parentElement.classList.toggle('sel',c.checked);fmText();render()};
+$('fmc').onclick=()=>{S.m=[];fillMash();render()};
+document.addEventListener('mousedown',e=>{if(!e.target.closest('#fm'))$('fmdd').classList.add('hide')});
 async function go(force){if(force)S.long=null;render();await load(force);render()}
 
 // ---------- start ----------
