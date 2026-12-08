@@ -405,7 +405,7 @@ function render(){
   const rv=RV(v),cal=S.sec==='cal',dash=v==='dash';
   $('calctl').classList.toggle('hide',!cal);$('views2').classList.toggle('hide',S.sec!=='asg');
   $('rbar').classList.toggle('hide',!rv);$('q').classList.toggle('hide',dash);
-  document.querySelector('.legend').classList.toggle('hide',!cal&&S.sec!=='asg');$('fm').classList.toggle('hide',dash||v==='need'||v==='sug');if($('fm').classList.contains('hide'))$('fmdd').classList.add('hide');
+  document.querySelector('.legend').classList.toggle('hide',!cal&&S.sec!=='asg');$('fm').classList.toggle('hide',dash);if($('fm').classList.contains('hide'))$('fmdd').classList.add('hide');
   $('impw').classList.toggle('hide',v!=='sug');if(v==='sug')$('q').classList.add('hide');
   if(v==='users'){$('q').classList.add('hide');$('fm').classList.add('hide');renderUsers();return}
   if(v==='long'){renderLong();return}
@@ -542,7 +542,7 @@ function renderSug(a,b,rangeTxt,busy){
       if(ik&&impKey(t.factory).includes(ik)){e.imp++;if(t.start_date>e.lastImp)e.lastImp=t.start_date}}}
   const pool=new Set([...S.allNames,...ex.keys()]);
   const mq=(S.msq||'').trim().toLowerCase();
-  let list=[...pool].filter(n=>!mq||n.toLowerCase().includes(mq)).map(n=>{const ts=busy.get(n)||[];
+  let list=[...pool].filter(n=>(!mq||n.toLowerCase().includes(mq))&&mOk([n])).map(n=>{const ts=busy.get(n)||[];
     let fd=0;for(let i=0;i<days;i++){const d=ymd(add(parse(a),i));if(!ts.some(t=>onDay(t,d)))fd++}
     const e=ex.get(n)||{imp:0,all:0,last:'',lastImp:''};
     return {n,fd,full:fd===days,ts,...e}});
@@ -553,14 +553,14 @@ function renderSug(a,b,rangeTxt,busy){
     return `<div class="fchip ${cls}"><b>${esc(x.n)}</b>${st}
       ${ik?`<span class="${x.imp?'ex':''}">${x.imp?`היה במפעל ${x.imp} פעמים · אחרון ${esc(fmtY(x.lastImp))}`:'לא היה במפעל הזה'}</span>`:''}
       <span>${x.all} נסיעות במאגר${x.last?' · אחרונה '+esc(fmtY(x.last)):''}</span></div>`};
-  const top=list.filter(x=>x.full&&x.imp),free=list.filter(x=>x.full&&!x.imp),part=list.filter(x=>!x.full&&x.fd),bz=list.filter(x=>!x.fd&&(x.imp||mq));
+  const top=list.filter(x=>x.full&&x.imp),free=list.filter(x=>x.full&&!x.imp),part=list.filter(x=>!x.full&&x.fd),bz=list.filter(x=>!x.fd&&(x.imp||mq||S.m.length));
   const sec=(h,arr,empty)=>`<h3 style="margin:8px 0 0">${h} (${arr.length})</h3>${arr.length?`<div class="chips">${arr.map(chip).join('')}</div>`:`<div class="empty">${empty}</div>`}`;
   $('main').innerHTML=`<div class="rv">
     <div class="sum"><h2>מי מתאים?</h2><span>${rangeTxt} · ${days} ימים</span>${S.imp?`<span>מפעל: ${esc(S.imp)}</span>`:'<span style="color:var(--mut)">בחר מפעל למעלה כדי לראות מי כבר היה בו</span>'}</div>
     ${ik?sec('מומלצים: פנויים וכבר היו במפעל',top,'אין משגיח פנוי שכבר היה במפעל הזה'):''}
     ${sec(ik?'פנויים, בלי ניסיון במפעל':'פנויים בכל הטווח',free,'אין')}
     ${sec('פנויים בחלק מהימים',part,'אין')}
-    ${(ik||mq)&&bz.length?sec(mq?'תפוסים בכל הטווח':'מכירים את המפעל אבל תפוסים',bz,''):''}
+    ${(ik||mq||S.m.length)&&bz.length?sec(mq||S.m.length?'תפוסים בכל הטווח':'מכירים את המפעל אבל תפוסים',bz,''):''}
     ${mq&&!list.length?'<div class="empty">לא נמצא משגיח בשם הזה</div>':''}
     <div style="color:var(--mut);font-size:13px">הדירוג: פנוי בכל הטווח, אחר כך מספר הפעמים במפעל, ימים פנויים וניסיון כללי. ההיסטוריה מכל ${(S.hist||[]).length} הנסיעות במאגר.</div></div>`;
 }
@@ -579,13 +579,16 @@ function renderRange(){
   if(cur()==='need'){
     $('title').textContent='נסיעות ממתינות לשיבוץ';$('htitle').textContent=rangeTxt;
     const td=todayS();
-    const list=inR.filter(t=>status(t)==='un'&&(!q||[t.vs,t.factory,t.importer,t.country,t.request_type].join(' ').toLowerCase().includes(q))).sort(sortT);
+    // with mashgichim ticked: only trips that at least one of them is free for on every day of the trip
+    const freeFor=t=>S.m.filter(n=>!S.trips.some(u=>u!==t&&(u.mashgichim||[]).includes(n)&&status(u)!=='canc'&&!LONG(u)&&overlap(u,t.start_date,t.end_date||t.start_date)));
+    const list=inR.filter(t=>status(t)==='un'&&(!S.m.length||freeFor(t).length)&&(!q||[t.vs,t.factory,t.importer,t.country,t.request_type].join(' ').toLowerCase().includes(q))).sort(sortT);
+    const fc=S.m.length>0;
     const when=t=>{const n=Math.round((parse(t.start_date)-parse(td))/864e5);return n<0?'התחילה':n===0?'היום':n===1?'מחר':`בעוד ${n} ימים`};
     $('main').innerHTML=`<div class="rv">
-      <div class="sum"><h2>${list.length} נסיעות בלי משגיח</h2><span>${rangeTxt}</span></div>
-      ${list.length?`<div class="scroll"><table class="tbl stack"><thead><tr><th>מתי</th><th>מתאריך</th><th>עד תאריך</th><th>מפעל</th><th>יבואן</th><th>מדינה</th><th>סוג ביקור</th><th>מספר</th><th></th></tr></thead><tbody>
-      ${list.map(t=>`<tr><td class="d" style="color:${t.start_date<=td?'var(--red)':'var(--act)'};font-weight:600">${when(t)}</td><td class="d">${esc(fmtY(t.start_date))}</td><td class="d">${esc(fmtY(t.end_date||t.start_date))}</td><td>${esc(t.factory||'—')}</td><td>${esc(t.importer||'—')}</td><td>${esc(t.country||'')}</td><td>${esc(t.request_type||'—')}</td><td class="d"><button class="lk" data-sug="${esc(t.vs)}" title="מי מתאים לנסיעה הזו?">${esc(t.vs)}</button></td><td class="d"><a href="${esc(sfLink(t.vs))}" target="_blank" rel="noopener">לשיבוץ ↗</a></td></tr>`).join('')}
-      </tbody></table></div>`:'<div class="empty">כל הנסיעות בטווח הזה משובצות</div>'}</div>`;
+      <div class="sum"><h2>${list.length} נסיעות בלי משגיח</h2><span>${rangeTxt}</span>${fc?'<span>רק נסיעות שהמשגיחים שסומנו פנויים בכל ימיהן</span>':''}</div>
+      ${list.length?`<div class="scroll"><table class="tbl stack"><thead><tr><th>מתי</th><th>מתאריך</th><th>עד תאריך</th><th>מפעל</th><th>יבואן</th><th>מדינה</th><th>סוג ביקור</th>${fc?'<th>פנוי לנסיעה</th>':''}<th>מספר</th><th></th></tr></thead><tbody>
+      ${list.map(t=>`<tr><td class="d" style="color:${t.start_date<=td?'var(--red)':'var(--act)'};font-weight:600">${when(t)}</td><td class="d">${esc(fmtY(t.start_date))}</td><td class="d">${esc(fmtY(t.end_date||t.start_date))}</td><td>${esc(t.factory||'—')}</td><td>${esc(t.importer||'—')}</td><td>${esc(t.country||'')}</td><td>${esc(t.request_type||'—')}</td>${fc?`<td style="color:var(--done);font-weight:600">${esc(freeFor(t).join(', '))}</td>`:''}<td class="d"><button class="lk" data-sug="${esc(t.vs)}" title="מי מתאים לנסיעה הזו?">${esc(t.vs)}</button></td><td class="d"><a href="${esc(sfLink(t.vs))}" target="_blank" rel="noopener">לשיבוץ ↗</a></td></tr>`).join('')}
+      </tbody></table></div>`:`<div class="empty">${fc?'אין נסיעה ממתינה שהמשגיחים שסומנו פנויים בכל ימיה':'כל הנסיעות בטווח הזה משובצות'}</div>`}</div>`;
     return;
   }
   if(cur()==='free'){
