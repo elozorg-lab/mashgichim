@@ -94,8 +94,7 @@ header h1 small{font-size:13px;color:var(--mut);font-weight:400}
 #fml{max-height:320px;overflow:auto}
 #fml label{display:flex;gap:8px;align-items:center;padding:5px 6px;border-radius:6px;cursor:pointer;font-size:14px}
 #fml label:hover{background:light-dark(#eef4ff,#22314a)}#fml label.sel{font-weight:600}
-.impw{position:relative;display:flex;gap:8px;flex-wrap:wrap}#msq{width:180px}
-.impdd{position:absolute;top:calc(100% + 4px);inset-inline-start:0;z-index:30;width:320px;max-height:320px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.15)}
+.impw{position:relative;display:flex;gap:8px;flex-wrap:wrap}.impdd{position:absolute;top:calc(100% + 4px);inset-inline-start:0;z-index:30;width:320px;max-height:320px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.15)}
 .impdd div{padding:7px 12px;cursor:pointer;font-size:14px;display:flex;justify-content:space-between;gap:10px}
 .impdd div span{color:var(--mut);font-size:12px;white-space:nowrap}
 .impdd div:hover,.impdd div.on{background:light-dark(#eef4ff,#22314a)}
@@ -234,7 +233,7 @@ main{padding:0 max(2vw,16px) 28px}
    <div class="seg" id="views2">
     <button data-v="need">ממתינים לשיבוץ</button><button data-v="sug">הצעת משגיח</button><button data-v="free">זמינים</button><button data-v="busy">משובצים</button><button data-v="long">ביקורים ארוכים</button>
    </div>
-   <div class="impw hide" id="impw"><input id="imp" type="search" placeholder="מפעל (לא חובה) - הקלד או בחר" autocomplete="off"><div class="impdd hide" id="impdd"></div><input id="msq" type="search" placeholder="חיפוש משגיח" autocomplete="off"></div>
+   <div class="impw hide" id="impw"><input id="imp" type="search" placeholder="מפעל (לא חובה) - הקלד או בחר" autocomplete="off"><div class="impdd hide" id="impdd"></div></div>
    <input id="q" type="search" placeholder="חיפוש: מפעל, יבואן, VS">
    <div class="msel" id="fm"><button class="btn" id="fmb" type="button">כל המשגיחים ▾</button>
     <div class="mdd hide" id="fmdd"><input id="fmq" type="search" placeholder="חיפוש שם" autocomplete="off"><div class="mact"><span id="fmn"></span><button type="button" id="fmc">נקה בחירה</button></div><div id="fml"></div></div>
@@ -311,7 +310,7 @@ const S={sec:'dash',view:'month',aview:'need',date:new Date(),trips:[],loaded:''
 // mashgichim filter (several can be ticked): empty = everyone
 const mOk=ns=>!S.m.length||(ns||[]).some(n=>S.m.includes(n));
 try{const v=localStorage.getItem('mv');if(['month','week','day'].includes(v))S.view=v;const s=localStorage.getItem('msec');if(s)S.sec=s;const a=localStorage.getItem('mav');if(a)S.aview=a}catch(e){}
-S.rf=todayS();S.rt=ymd(add(new Date(),6));S.allNames=[];S.hist=null;S.imp='';S.msq='';
+S.rf=todayS();S.rt=ymd(add(new Date(),6));S.allNames=[];S.hist=null;S.imp='';
 const RV=v=>v==='free'||v==='busy'||v==='need'||v==='sug';
 // long visits: not a production order and 90+ days in a row (recurring / first visits spread over months).
 // they live only in their own tab, apart from the regular assignments (and from who-is-busy).
@@ -541,8 +540,8 @@ function renderSug(a,b,rangeTxt,busy){
       e.all++;if(t.start_date>e.last)e.last=t.start_date;
       if(ik&&impKey(t.factory).includes(ik)){e.imp++;if(t.start_date>e.lastImp)e.lastImp=t.start_date}}}
   const pool=new Set([...S.allNames,...ex.keys()]);
-  const mq=(S.msq||'').trim().toLowerCase();
-  let list=[...pool].filter(n=>(!mq||n.toLowerCase().includes(mq))&&mOk([n])).map(n=>{const ts=busy.get(n)||[];
+  const sel=S.m.length>0;
+  let list=[...pool].filter(n=>mOk([n])).map(n=>{const ts=busy.get(n)||[];
     let fd=0;for(let i=0;i<days;i++){const d=ymd(add(parse(a),i));if(!ts.some(t=>onDay(t,d)))fd++}
     const e=ex.get(n)||{imp:0,all:0,last:'',lastImp:''};
     return {n,fd,full:fd===days,ts,...e}});
@@ -553,15 +552,14 @@ function renderSug(a,b,rangeTxt,busy){
     return `<div class="fchip ${cls}"><b>${esc(x.n)}</b>${st}
       ${ik?`<span class="${x.imp?'ex':''}">${x.imp?`היה במפעל ${x.imp} פעמים · אחרון ${esc(fmtY(x.lastImp))}`:'לא היה במפעל הזה'}</span>`:''}
       <span>${x.all} נסיעות במאגר${x.last?' · אחרונה '+esc(fmtY(x.last)):''}</span></div>`};
-  const top=list.filter(x=>x.full&&x.imp),free=list.filter(x=>x.full&&!x.imp),part=list.filter(x=>!x.full&&x.fd),bz=list.filter(x=>!x.fd&&(x.imp||mq||S.m.length));
+  const top=list.filter(x=>x.full&&x.imp),free=list.filter(x=>x.full&&!x.imp),part=list.filter(x=>!x.full&&x.fd),bz=list.filter(x=>!x.fd&&(x.imp||sel));
   const sec=(h,arr,empty)=>`<h3 style="margin:8px 0 0">${h} (${arr.length})</h3>${arr.length?`<div class="chips">${arr.map(chip).join('')}</div>`:`<div class="empty">${empty}</div>`}`;
   $('main').innerHTML=`<div class="rv">
     <div class="sum"><h2>מי מתאים?</h2><span>${rangeTxt} · ${days} ימים</span>${S.imp?`<span>מפעל: ${esc(S.imp)}</span>`:'<span style="color:var(--mut)">בחר מפעל למעלה כדי לראות מי כבר היה בו</span>'}</div>
     ${ik?sec('מומלצים: פנויים וכבר היו במפעל',top,'אין משגיח פנוי שכבר היה במפעל הזה'):''}
     ${sec(ik?'פנויים, בלי ניסיון במפעל':'פנויים בכל הטווח',free,'אין')}
     ${sec('פנויים בחלק מהימים',part,'אין')}
-    ${(ik||mq||S.m.length)&&bz.length?sec(mq||S.m.length?'תפוסים בכל הטווח':'מכירים את המפעל אבל תפוסים',bz,''):''}
-    ${mq&&!list.length?'<div class="empty">לא נמצא משגיח בשם הזה</div>':''}
+    ${(ik||sel)&&bz.length?sec(sel?'תפוסים בכל הטווח':'מכירים את המפעל אבל תפוסים',bz,''):''}
     <div style="color:var(--mut);font-size:13px">הדירוג: פנוי בכל הטווח, אחר כך מספר הפעמים במפעל, ימים פנויים וניסיון כללי. ההיסטוריה מכל ${(S.hist||[]).length} הנסיעות במאגר.</div></div>`;
 }
 
@@ -806,7 +804,6 @@ function impPick(x){
   const t=factoryDates(x);if(t){S.rf=t.start_date;S.rt=t.end_date||t.start_date}
   go();
 }
-$('msq').oninput=e=>{S.msq=e.target.value;render()};
 $('imp').onfocus=impList;$('imp').onclick=impList;
 $('imp').oninput=e=>{S.imp=e.target.value.trim();impList();render()};
 $('imp').onkeydown=e=>{
