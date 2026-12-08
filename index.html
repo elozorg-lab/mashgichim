@@ -78,7 +78,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .next .when.soon{color:var(--act)}
 .next .what b{display:block}.next .what span{font-size:13px;color:var(--mut)}
 .next a.btn{text-decoration:none;white-space:nowrap}
-@media(max-width:800px){#app:not(.hide){grid-template-columns:1fr}.side{position:sticky;z-index:6;height:auto;flex-direction:row;padding:6px;overflow-x:auto}.side .brand{display:none}.side button{padding:8px 12px;flex:none}.side .lo{margin-top:0;margin-inline-start:auto}.side .pw{margin-top:0;margin-inline-start:auto}.side .pw+.lo{margin-inline-start:0}.side .sy{margin-top:0;margin-inline-start:auto;display:flex;align-items:center}.side .sy+.pw{margin-inline-start:0}.side .sy small{padding:0 4px;white-space:nowrap}}
+@media(max-width:800px){#app:not(.hide){grid-template-columns:1fr}.side{position:sticky;z-index:6;height:auto;flex-direction:row;padding:6px;overflow-x:auto}.side .brand{display:none}.side button{padding:8px 12px;flex:none}.side .lo{margin-top:0;margin-inline-start:auto}.side .pw{margin-top:0;margin-inline-start:auto}.side .pw+.lo{margin-inline-start:0}.side .sy{margin-top:0;margin-inline-start:auto;display:flex;align-items:center;flex:none}.side .sy+.pw{margin-inline-start:0}.side .sy small{padding:0 4px;white-space:nowrap}}
 /* toolbar */
 header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px max(2vw,12px);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 header h1{font-size:20px;margin:0;margin-inline-end:auto;display:flex;flex-direction:column;line-height:1.15}
@@ -329,8 +329,11 @@ const overlap=(t,a,b)=>t.start_date&&t.start_date<=b&&(t.end_date||t.start_date)
 const fmtY=s=>{if(!s)return '—';const d=parse(s);return `${d.getDate()}/${d.getMonth()+1}/${String(d.getFullYear()).slice(2)}`};
 // status by date: not started yet = planned; from the first day on, every day of the trip = active; after the end = done.
 // manual override counts only for "cancelled" and "done" (planned/active always follow the dates).
+const SF_OFF=/^(סגור|לא מאושר)$/;
 function status(t){
   if(t.status_override==='cancelled')return 'canc';
+  // closed / not approved in Salesforce with nobody assigned = the visit will not happen
+  if((!t.mashgichim||!t.mashgichim.length)&&SF_OFF.test(t.sf_status||''))return 'canc';
   if(!t.mashgichim||!t.mashgichim.length)return 'un';
   if(t.status_override==='done')return 'done';
   const td=todayS();
@@ -400,7 +403,7 @@ async function loadNames(){
   let rows=[];
   if(LOCAL)rows=window.LOCAL_TRIPS;
   else for(let p=0;;p++){
-    const {data,error}=await sb.from('trips').select('vs,mashgichim,importer,factory,country,start_date,end_date,status_override').range(p*1000,p*1000+999);
+    const {data,error}=await sb.from('trips').select('vs,mashgichim,importer,factory,country,start_date,end_date,status_override,sf_status').range(p*1000,p*1000+999);
     if(error)break;rows.push(...data);if(data.length<1000)break;
   }
   S.hist=rows.map(normT);
