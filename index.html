@@ -37,7 +37,18 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .side button:hover{background:rgb(255 255 255/.07)}
 .side button.on{background:rgb(255 255 255/.13);color:#fff;font-weight:600}
 .side .lo{margin-top:auto;color:#9fb0c6}
-.mainw{min-width:0}
+.side .pw{margin-top:auto;color:#9fb0c6}.side .pw+.lo{margin-top:0}
+#pwd{border:1px solid var(--line);border-radius:14px;padding:0;background:var(--card);color:inherit;width:min(360px,calc(100% - 32px))}
+#pwd::backdrop{background:rgb(0 0 0/.45)}
+#pwd form{padding:24px;display:grid;gap:12px}
+#pwd h2{margin:0;font-size:20px}
+#pwd .row{display:flex;gap:8px;justify-content:flex-end}
+#pwd .ok{color:#1a7f37;min-height:1.2em;font-size:14px}
+.uadd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0}
+.uadd input{width:220px;max-width:100%}
+.uadd .err{flex-basis:100%;min-height:0}
+.tbl tr.ublk td{opacity:.6}
+.tbl select{min-height:34px;padding:4px 8px;font-size:14px}.mainw{min-width:0}
 .ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 /* dashboard */
 .dash{display:grid;gap:22px;padding-top:18px;max-width:1240px}
@@ -63,7 +74,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .next .when.soon{color:var(--act)}
 .next .what b{display:block}.next .what span{font-size:13px;color:var(--mut)}
 .next a.btn{text-decoration:none;white-space:nowrap}
-@media(max-width:800px){#app:not(.hide){grid-template-columns:1fr}.side{position:sticky;z-index:6;height:auto;flex-direction:row;padding:6px;overflow-x:auto}.side .brand{display:none}.side button{padding:8px 12px;flex:none}.side .lo{margin-top:0;margin-inline-start:auto}}
+@media(max-width:800px){#app:not(.hide){grid-template-columns:1fr}.side{position:sticky;z-index:6;height:auto;flex-direction:row;padding:6px;overflow-x:auto}.side .brand{display:none}.side button{padding:8px 12px;flex:none}.side .lo{margin-top:0;margin-inline-start:auto}.side .pw{margin-top:0;margin-inline-start:auto}.side .pw+.lo{margin-inline-start:0}}
 /* toolbar */
 header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px max(2vw,12px);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 header h1{font-size:20px;margin:0;margin-inline-end:auto;display:flex;flex-direction:column;line-height:1.15}
@@ -163,6 +174,20 @@ main{padding:0 max(2vw,16px) 28px}
 </style>
 </head>
 <body>
+<dialog id="pwd">
+ <form id="pwf">
+  <h2 id="pwt">החלפת סיסמה</h2>
+  <div id="pwu" dir="ltr" style="color:var(--mut);text-align:end"></div>
+  <input id="pw1" type="password" placeholder="סיסמה חדשה" autocomplete="new-password" required minlength="6" dir="ltr">
+  <input id="pw2" type="password" placeholder="הקלד שוב את הסיסמה החדשה" autocomplete="new-password" required minlength="6" dir="ltr">
+  <div class="err" id="pwe"></div>
+  <div class="ok" id="pwo"></div>
+  <div class="row">
+   <button class="btn" type="button" id="pwc">ביטול</button>
+   <button class="btn pri" type="submit" id="pws">שמירה</button>
+  </div>
+ </form>
+</dialog>
 <section id="login" class="hide">
  <form id="lf">
   <h1>לוח משגיחים</h1>
@@ -180,6 +205,8 @@ main{padding:0 max(2vw,16px) 28px}
   <button data-sec="dash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>סקירה</button>
   <button data-sec="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>לוח שנה</button>
   <button data-sec="asg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 11l2 2 4-4"/></svg>שיבוצים</button>
+  <button data-sec="users" id="usb" class="hide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/><path d="M19 4.5l1.2 1.2M19 8l2-.2"/></svg>משתמשים</button>
+  <button class="pw" id="pwb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>החלפת סיסמה</button>
   <button class="lo" id="out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></svg>יציאה</button>
  </nav>
  <div class="mainw">
@@ -222,7 +249,6 @@ main{padding:0 max(2vw,16px) 28px}
 
 <script src="lib/hebcal.min.js"></script>
 <script src="lib/supabase.js"></script>
-
 <script>
 {
 const SB_URL='https://rztpqpsdfdplkwcxxxtg.supabase.co';
@@ -297,7 +323,7 @@ const sortT=(a,b)=>(a.start_date<b.start_date?-1:a.start_date>b.start_date?1:(b.
 
 // ---------- data ----------
 // the view that the current section shows
-const cur=()=>S.sec==='cal'?S.view:S.sec==='asg'?S.aview:'dash';
+const cur=()=>S.sec==='cal'?S.view:S.sec==='asg'?S.aview:S.sec==='users'?'users':'dash';
 function range(){
   const v=cur(),td=new Date();
   if(v==='dash'){const f=new Date(td.getFullYear(),td.getMonth(),1);return [add(f,-7),add(new Date(td.getFullYear(),td.getMonth()+1,0),60)]}
@@ -353,8 +379,9 @@ function render(){
   const rv=RV(v),cal=S.sec==='cal',dash=v==='dash';
   $('calctl').classList.toggle('hide',!cal);$('views2').classList.toggle('hide',S.sec!=='asg');
   $('rbar').classList.toggle('hide',!rv);$('q').classList.toggle('hide',dash);
-  document.querySelector('.legend').classList.toggle('hide',!cal);$('fm').classList.toggle('hide',dash||v==='free'||v==='need'||v==='sug');
+  document.querySelector('.legend').classList.toggle('hide',!cal&&S.sec!=='asg');$('fm').classList.toggle('hide',dash||v==='free'||v==='need'||v==='sug');
   $('impw').classList.toggle('hide',v!=='sug');if(v==='sug')$('q').classList.add('hide');
+  if(v==='users'){$('q').classList.add('hide');$('fm').classList.add('hide');renderUsers();return}
   if(dash){renderDash();return}
   if(rv){renderRange();return}
   const U={month:['חודש קודם','חודש הבא'],week:['שבוע קודם','שבוע הבא'],day:['יום קודם','יום הבא']}[S.view];
@@ -380,6 +407,63 @@ function render(){
 function tagsHtml(list){return (list||[]).map(x=>`<div class="tag ${x.cls}">${esc(x.txt)}</div>`).join('')}
 
 // ---------- dashboard ----------
+// ---------- users (admin only) ----------
+const UERR={'email exists':'המייל הזה כבר רשום.','invalid email':'כתובת המייל לא תקינה.','password too short':'הסיסמה צריכה להיות באורך 6 תווים לפחות.','not allowed':'אין לך הרשאת מנהל.','cannot block yourself':'אי אפשר לחסום את עצמך.','cannot change own role':'אי אפשר להוריד את עצמך מניהול.'};
+const uerr=e=>{const m=(e&&e.message)||'';const k=Object.keys(UERR).find(x=>m.includes(x));return k?UERR[k]:'הפעולה נכשלה: '+m};
+async function loadUsers(){
+  const {data,error}=await sb.rpc('admin_list_users');
+  S.users=error?{err:uerr(error)}:data;render();
+}
+function renderUsers(){
+  $('title').textContent='משתמשים';$('htitle').textContent='ניהול משתמשים והרשאות';
+  if(!S.admin){$('main').innerHTML='<div class="empty">אין לך הרשאת מנהל.</div>';return}
+  if(!S.users){$('main').innerHTML='<div class="empty">טוען משתמשים…</div>';loadUsers();return}
+  if(S.users.err){$('main').innerHTML=`<div class="empty">${esc(S.users.err)}</div>`;return}
+  const me=S.uid,dt=s=>s?new Date(s).toLocaleDateString('he-IL')+' '+new Date(s).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}):'—';
+  const U=S.users,na=U.filter(u=>u.role==='admin').length;
+  $('main').innerHTML=`<div class="rv">
+    <div class="sum"><h2>${U.length} משתמשים</h2><span>${na} מנהלים</span><span>${U.filter(u=>u.blocked).length} חסומים</span></div>
+    <form id="uadd" class="uadd">
+      <b>הוספת משתמש</b>
+      <input name="em" type="email" placeholder="אימייל" required dir="ltr" autocomplete="off">
+      <input name="pw" type="password" placeholder="סיסמה ראשונה" required minlength="6" dir="ltr" autocomplete="new-password">
+      <select name="role"><option value="user">משתמש רגיל</option><option value="admin">מנהל</option></select>
+      <button class="btn pri" type="submit">הוספה</button>
+      <span class="err" id="uerr"></span>
+    </form>
+    <div class="scroll"><table class="tbl stack"><thead><tr><th>אימייל</th><th>סוג</th><th>מצב</th><th>כניסה אחרונה</th><th>נוסף</th><th></th></tr></thead><tbody>
+    ${U.map(u=>{const self=u.id===me;return `<tr${u.blocked?' class="ublk"':''}>
+      <td class="n" dir="ltr" style="text-align:start">${esc(u.email)}${self?' <small style="color:var(--mut)">(אתה)</small>':''}</td>
+      <td><select data-urole="${esc(u.id)}"${self?' disabled title="אי אפשר לשנות את הסוג של עצמך"':''}><option value="user"${u.role==='user'?' selected':''}>משתמש רגיל</option><option value="admin"${u.role==='admin'?' selected':''}>מנהל</option></select></td>
+      <td>${u.blocked?'<span style="color:var(--red);font-weight:600">חסום</span>':'פעיל'}</td>
+      <td class="d">${esc(dt(u.last_sign_in_at))}</td>
+      <td class="d">${esc(new Date(u.created_at).toLocaleDateString('he-IL'))}</td>
+      <td class="d"><button class="lk" data-upw="${esc(u.id)}" data-em="${esc(u.email)}">איפוס סיסמה</button>${self?'':` · <button class="lk" data-ublock="${esc(u.id)}" data-b="${u.blocked?0:1}" data-em="${esc(u.email)}">${u.blocked?'ביטול חסימה':'חסימה'}</button>`}</td>
+    </tr>`}).join('')}
+    </tbody></table></div></div>`;
+}
+$('main').addEventListener('submit',async e=>{
+  if(e.target.id!=='uadd')return;e.preventDefault();
+  const f=e.target,b=f.querySelector('button');$('uerr').textContent='';b.disabled=true;
+  const {error}=await sb.rpc('admin_create_user',{p_email:f.em.value.trim(),p_password:f.pw.value,p_role:f.role.value});
+  b.disabled=false;
+  if(error){$('uerr').textContent=uerr(error);return}
+  loadUsers();
+});
+$('main').addEventListener('change',async e=>{
+  const s=e.target.closest('[data-urole]');if(!s)return;
+  const {error}=await sb.rpc('admin_set_role',{p_id:s.dataset.urole,p_role:s.value});
+  if(error)alert(uerr(error));loadUsers();
+});
+$('main').addEventListener('click',async e=>{
+  const p=e.target.closest('[data-upw]');if(p){openPw({id:p.dataset.upw,email:p.dataset.em});return}
+  const k=e.target.closest('[data-ublock]');if(!k)return;
+  const on=k.dataset.b==='1';
+  if(on&&!confirm(`לחסום את ${k.dataset.em}? הוא לא יוכל להיכנס לאתר.`))return;
+  const {error}=await sb.rpc('admin_set_blocked',{p_id:k.dataset.ublock,p_blocked:on});
+  if(error)alert(uerr(error));loadUsers();
+});
+
 function renderDash(){
   const now=new Date(),td=todayS(),ws=sunday(now);
   const P=[
@@ -612,8 +696,30 @@ $('main').addEventListener('click',e=>{
   const m=e.target.closest('.more,.cell,[data-day]');if(m){S.date=parse(m.dataset.d||m.dataset.day);S.view='day';save();go()}
 });
 function save(){try{localStorage.setItem('mv',S.view);localStorage.setItem('msec',S.sec);localStorage.setItem('mav',S.aview)}catch(x){}}
-$('side').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(b){S.sec=b.dataset.sec;save();go()}});
+$('side').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(b){S.sec=b.dataset.sec;if(S.sec==='users')S.users=null;save();go()}});
 $('out').onclick=async()=>{if(sb)await sb.auth.signOut();location.reload()};
+// change own password (logged-in user only)
+// target = null: my own password; {id,email}: admin resets another user's password
+function openPw(target){
+  S.pwFor=target||null;
+  $('pwt').textContent=target?'איפוס סיסמה':'החלפת סיסמה';$('pwu').textContent=target?target.email:'';
+  $('pwf').reset();$('pwe').textContent='';$('pwo').textContent='';$('pws').disabled=false;$('pwd').showModal();$('pw1').focus();
+}
+$('pwb').onclick=()=>openPw(null);
+$('pwc').onclick=()=>$('pwd').close();
+$('pwf').onsubmit=async e=>{
+  e.preventDefault();$('pwe').textContent='';$('pwo').textContent='';
+  const a=$('pw1').value,b=$('pw2').value;
+  if(a!==b){$('pwe').textContent='שתי הסיסמאות לא זהות.';return}
+  if(a.length<6){$('pwe').textContent='הסיסמה צריכה להיות באורך 6 תווים לפחות.';return}
+  if(!sb){$('pwe').textContent='לא ניתן להתחבר לשרת.';return}
+  $('pws').disabled=true;
+  const {error}=S.pwFor?await sb.rpc('admin_set_password',{p_id:S.pwFor.id,p_password:a}):await sb.auth.updateUser({password:a});
+  $('pws').disabled=false;
+  if(error){$('pwe').textContent=S.pwFor?uerr(error):'ההחלפה נכשלה: '+error.message;return}
+  $('pwf').reset();$('pwo').textContent=S.pwFor?'הסיסמה אופסה. מסור למשתמש את הסיסמה החדשה.':'הסיסמה הוחלפה. בכניסה הבאה השתמש בסיסמה החדשה.';
+  setTimeout(()=>$('pwd').close(),2500);
+};
 $('views').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){S.view=v;save();go()}});
 $('views2').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){S.aview=v;save();go()}});
 $('rf').onchange=e=>{if(e.target.value){S.rf=e.target.value;if(S.rt<S.rf)S.rt=S.rf;go()}};
@@ -658,9 +764,16 @@ async function go(force){render();await load(force);render()}
 // ---------- start ----------
 async function start(){
   $('login').classList.add('hide');$('app').classList.remove('hide');
+  // admin? (the users section is shown only to admins; the server checks again on every action)
+  if(!LOCAL&&sb){
+    const [{data:u},{data:adm}]=await Promise.all([sb.auth.getUser(),sb.rpc('is_admin')]);
+    S.uid=u&&u.user&&u.user.id;S.admin=adm===true;
+  }
+  $('usb').classList.toggle('hide',!S.admin);
+  if(S.sec==='users'&&!S.admin)S.sec='dash';
   await go(true);
-  loadNames().then(()=>{if(S.sec!=='cal')render()});
-  setInterval(()=>go(true),3*60*1000);
+  loadNames().then(()=>{if(S.sec!=='cal'&&S.sec!=='users')render()});
+  setInterval(()=>{if(S.sec!=='users')go(true)},3*60*1000);
 }
 $('lf').onsubmit=async e=>{
   e.preventDefault();$('lerr').textContent='';
@@ -670,7 +783,7 @@ $('lf').onsubmit=async e=>{
 };
 (async()=>{
   if(!H){document.body.innerHTML='<p style="padding:20px">לא ניתן לטעון את ספריות הלוח. נסה לרענן את העמוד.</p>';return}
-  if(LOCAL){$('sync').textContent='תצוגה מקומית (נתונים מהמחשב)';start();return}
+  if(LOCAL){$('sync').textContent='תצוגה מקומית (נתונים מהמחשב)';$('pwb').classList.add('hide');start();return}
   if(!sb){$('lerr').textContent='לא ניתן להתחבר לשרת.';$('login').classList.remove('hide');return}
   const {data}=await sb.auth.getSession();
   if(data.session)start();else $('login').classList.remove('hide');
