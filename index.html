@@ -82,6 +82,10 @@ header h1 small{font-size:13px;color:var(--mut);font-weight:400}
 .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{border:0;background:none;padding:8px 14px;min-height:40px}
 .seg button.on{background:var(--acc);color:#fff}
+.seg.cats{order:9;flex-basis:100%;flex-wrap:wrap;border:0;gap:6px;border-radius:0;overflow:visible}
+.seg.cats button{border:1px solid var(--line);border-radius:8px;padding:5px 10px;min-height:32px;font-size:13.5px;background:var(--card)}
+.seg.cats button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.seg.cats button small{color:var(--mut);margin-inline-start:4px}.seg.cats button.on small{color:#fff}
 .nav{display:flex;gap:4px;align-items:center}
 .nav .btn{min-width:40px;padding:8px 10px}
 #q{width:190px}#imp{width:260px}
@@ -230,6 +234,7 @@ main{padding:0 max(2vw,16px) 28px}
      <button data-v="month">חודש</button><button data-v="week">שבוע</button><button data-v="day">יום</button>
     </div>
    </div>
+   <div class="seg cats" id="cats"></div>
    <div class="seg" id="views2">
     <button data-v="need">ממתינים לשיבוץ</button><button data-v="sug">הצעת משגיח</button><button data-v="free">זמינים</button><button data-v="busy">משובצים</button><button data-v="long">ביקורים ארוכים</button>
    </div>
@@ -328,9 +333,29 @@ function status(t){
   if((t.end_date||t.start_date)<td)return 'done';
   return 'act';
 }
+// calendar tabs: which kind of trip the calendar shows. production orders are split by length (days, first and last day included)
+const PROD=t=>/ייצור/.test(t.request_type||'');
+const tDays=t=>Math.round((parse(t.end_date||t.start_date)-parse(t.start_date))/864e5)+1;
+const hasShab=t=>{const n=tDays(t);if(n>=7)return true;const d=parse(t.start_date);for(let i=0;i<n;i++)if(add(d,i).getDay()===6)return true;return false};
+const PL=(a,b)=>t=>PROD(t)&&tDays(t)>=a&&tDays(t)<=b;
+const CATS=[
+  ['all','הכל (בלי ארוכים)',t=>!LONG(t)],
+  ['long','ביקורים ארוכים',LONG],
+  ['rec','ביקורים חוזרים',t=>!LONG(t)&&/חוזר/.test(t.request_type||'')],
+  ['prod','הזמנות ייצור',PROD],
+  ['p1','ייצור: עד שבוע בלי שבת',t=>PROD(t)&&!hasShab(t)],
+  ['p2','ייצור: עם שבת, עד שבועיים',t=>PROD(t)&&hasShab(t)&&tDays(t)<=14],
+  ['p3','ייצור: מעל שבועיים',PL(15,21)],
+  ['p4','ייצור: מעל 3 שבועות',PL(22,28)],
+  ['p5','ייצור: 4 שבועות עד חודש',PL(29,31)],
+  ['p6','ייצור: חודש ומעלה',PL(32,60)],
+  ['p7','ייצור: חודשיים ומעלה',PL(61,1e5)]];
+try{S.cat=localStorage.getItem('mcat')||'all'}catch(e){S.cat='all'}
+if(!CATS.some(c=>c[0]===S.cat))S.cat='all';
+const catOk=t=>(CATS.find(c=>c[0]===S.cat)||CATS[0])[2](t);
 function visible(){
   const q=S.q.trim().toLowerCase();
-  return S.trips.filter(t=>t.start_date&&!LONG(t)&&mOk(t.mashgichim)&&
+  return S.trips.filter(t=>t.start_date&&catOk(t)&&mOk(t.mashgichim)&&
     (!q||[t.vs,t.factory,t.importer,t.country,...(t.mashgichim||[])].join(' ').toLowerCase().includes(q)));
 }
 const onDay=(t,d)=>t.start_date<=d&&(t.end_date||t.start_date)>=d;
@@ -402,7 +427,7 @@ function render(){
   document.querySelectorAll('#side [data-sec]').forEach(b=>b.classList.toggle('on',b.dataset.sec===S.sec));
   document.querySelectorAll('#views button,#views2 button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   const rv=RV(v),cal=S.sec==='cal',dash=v==='dash';
-  $('calctl').classList.toggle('hide',!cal);$('views2').classList.toggle('hide',S.sec!=='asg');
+  $('calctl').classList.toggle('hide',!cal);$('cats').classList.toggle('hide',!cal);if(cal)renderCats();$('views2').classList.toggle('hide',S.sec!=='asg');
   $('rbar').classList.toggle('hide',!rv);$('q').classList.toggle('hide',dash);
   document.querySelector('.legend').classList.toggle('hide',!cal&&S.sec!=='asg');$('fm').classList.toggle('hide',dash);if($('fm').classList.contains('hide'))$('fmdd').classList.add('hide');
   $('impw').classList.toggle('hide',v!=='sug');if(v==='sug')$('q').classList.add('hide');
@@ -429,6 +454,12 @@ function render(){
     $('htitle').textContent=hebDate(d,true);
     renderDay();
   }
+}
+// calendar tabs with the number of (not cancelled) trips of each kind in the period on screen
+function renderCats(){
+  const [f,l]=range(),a=ymd(f),b=ymd(l);
+  const inR=S.trips.filter(t=>overlap(t,a,b)&&status(t)!=='canc'&&mOk(t.mashgichim));
+  $('cats').innerHTML=CATS.map(([id,lb,fn])=>`<button data-cat="${id}" class="${S.cat===id?'on':''}">${esc(lb)}<small>${inR.filter(fn).length}</small></button>`).join('');
 }
 function tagsHtml(list){return (list||[]).map(x=>`<div class="tag ${x.cls}">${esc(x.txt)}</div>`).join('')}
 
@@ -778,6 +809,7 @@ $('pwf').onsubmit=async e=>{
   setTimeout(()=>$('pwd').close(),2500);
 };
 $('views').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){S.view=v;save();go()}});
+$('cats').addEventListener('click',e=>{const c=e.target.closest('[data-cat]');if(c){S.cat=c.dataset.cat;try{localStorage.setItem('mcat',S.cat)}catch(x){}render()}});
 $('views2').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){S.aview=v;save();go()}});
 $('rf').onchange=e=>{if(e.target.value){S.rf=e.target.value;if(S.rt<S.rf)S.rt=S.rf;go()}};
 $('rt').onchange=e=>{if(e.target.value){S.rt=e.target.value;if(S.rt<S.rf)S.rf=S.rt;go()}};
