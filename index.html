@@ -176,6 +176,10 @@ main{padding:0 max(2vw,16px) 28px}
 .tbl tr.first td{border-top:2px solid var(--line)}
 .tbl a,.tbl .lk{color:var(--acc);background:none;border:0;padding:0;text-align:start;cursor:pointer}
 .dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-inline-end:5px}
+/* treasury approval */
+.gz{display:inline-block;border-radius:999px;padding:0 9px;font-size:12.5px;font-weight:600;white-space:nowrap;border:1px solid currentColor}
+.gz.yes{color:light-dark(#1d7a43,#5fd08d)}.gz.no{color:light-dark(#b92626,#ff8d8d)}.gz.unk{color:var(--mut);font-weight:400}
+.gzf{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.gzf .btn.on{background:var(--acc);color:#fff}
 /* drawer */
 #dlg{position:fixed;inset:0;background:rgb(0 0 0/.35);display:flex;justify-content:flex-start;z-index:20}
 #dlg .pane{background:var(--card);width:min(420px,100%);height:100%;overflow:auto;padding:20px;display:grid;gap:12px;align-content:start;box-shadow:0 0 30px rgb(0 0 0/.25)}
@@ -320,7 +324,7 @@ const S={sec:'dash',view:'month',aview:'need',date:new Date(),trips:[],loaded:''
 // mashgichim filter (several can be ticked): empty = everyone
 const mOk=ns=>!S.m.length||(ns||[]).some(n=>S.m.includes(n));
 try{const v=localStorage.getItem('mv');if(['month','week','day'].includes(v))S.view=v;const s=localStorage.getItem('msec');if(s)S.sec=s;const a=localStorage.getItem('mav');if(a)S.aview=a}catch(e){}
-S.rf=todayS();S.rt=ymd(add(new Date(),6));S.allNames=[];S.hist=null;S.imp='';
+S.rf=todayS();S.rt=ymd(add(new Date(),6));S.allNames=[];S.hist=null;S.imp='';S.gz='';
 const RV=v=>v==='free'||v==='busy'||v==='need'||v==='sug';
 // long visits: not a production order and 90+ days in a row (recurring / first visits spread over months).
 // they live only in their own tab, apart from the regular assignments (and from who-is-busy).
@@ -341,6 +345,18 @@ function status(t){
   if((t.end_date||t.start_date)<td)return 'done';
   return 'act';
 }
+// treasury approval (gizbarut): the field in Salesforce, or a manual mark made on the site after that report arrived
+// no info yet (a trip that came by email and is not in a report) = unknown, never "not approved"
+const GZ_ON=()=>LOCAL||S.trips.some(t=>'gizbarut_manual' in t);
+function gz(t){
+  if(t.gizbarut_manual&&(!t.gizbarut_at||new Date(t.gizbarut_manual_at)>new Date(t.gizbarut_at)))
+    return t.gizbarut_manual==='yes'?{k:'yes',tx:'יש אישור',by:'סומן ידנית באתר'}:{k:'no',tx:'אין אישור',by:'סומן ידנית באתר'};
+  if(t.gizbarut==null)return {k:'unk',tx:'לא ידוע',by:'עוד לא הגיע מידע מסיילספורס'};
+  const v=t.gizbarut.trim(),by='לפי הדוח מסיילספורס';
+  if(/^(אושר|מאושר)$/.test(v))return {k:'yes',tx:'יש אישור',by};
+  return {k:'no',tx:v||'אין עדיין אישור',by};
+}
+const gzTag=(t,pre)=>{const g=gz(t);return `<span class="gz ${g.k}" title="${esc('גזברות: '+g.by)}">${pre?'גזברות: ':''}${esc(g.tx)}</span>`};
 // calendar tabs: which kind of trip the calendar shows. production orders are split by length (days, first and last day included)
 const PROD=t=>/ייצור/.test(t.request_type||'');
 const tDays=t=>Math.round((parse(t.end_date||t.start_date)-parse(t.start_date))/864e5)+1;
@@ -557,7 +573,7 @@ function renderDash(){
   const when=t=>{const n=Math.round((parse(t.start_date)-parse(td))/864e5);return n<=0?(n<0?'התחילה':'היום'):n===1?'מחר':`עוד ${n} ימים`};
   const steps=need.length?need.map(t=>{const n=Math.round((parse(t.start_date)-parse(td))/864e5);
     return `<div class="it"><span class="when${n>3?' soon':''}">${when(t)}</span>
-      <button class="what lk" data-vs="${esc(t.vs)}" style="border:0;background:none;text-align:start;padding:0"><b>${esc(t.factory||t.vs)}</b><span>${esc(t.vs)} · ${esc(t.importer||'')} · ${esc(fmtY(t.start_date))}${t.end_date&&t.end_date!==t.start_date?' – '+esc(fmtY(t.end_date)):''}</span></button>
+      <button class="what lk" data-vs="${esc(t.vs)}" style="border:0;background:none;text-align:start;padding:0"><b>${esc(t.factory||t.vs)}</b><span>${esc(t.vs)} · ${esc(t.importer||'')} · ${esc(fmtY(t.start_date))}${t.end_date&&t.end_date!==t.start_date?' – '+esc(fmtY(t.end_date)):''}${GZ_ON()?' '+gzTag(t,1):''}</span></button>
       <a class="btn" data-sug="${esc(t.vs)}" href="#" style="margin-inline-end:6px">מי מתאים?</a><a class="btn pri" href="${esc(sfLink(t.vs))}" target="_blank" rel="noopener">לשיבוץ ↗</a></div>`}).join(''):'<div class="it"><span></span><span>אין נסיעות שממתינות לשיבוץ</span><span></span></div>';
   $('title').textContent='סקירה';$('htitle').textContent=`${DAYS[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()} · ${hebDate(now,true)}`;
   $('main').innerHTML=`<div class="dash">
@@ -618,14 +634,17 @@ function renderRange(){
     const td=todayS();
     // with mashgichim ticked: only trips that at least one of them is free for on every day of the trip
     const freeFor=t=>S.m.filter(n=>!S.trips.some(u=>u!==t&&(u.mashgichim||[]).includes(n)&&status(u)!=='canc'&&!LONG(u)&&overlap(u,t.start_date,t.end_date||t.start_date)));
-    const list=inR.filter(t=>status(t)==='un'&&(!S.m.length||freeFor(t).length)&&(!q||[t.vs,t.factory,t.importer,t.country,t.request_type].join(' ').toLowerCase().includes(q))).sort(sortT);
+    const gon=GZ_ON();
+    const base=inR.filter(t=>status(t)==='un'&&(!S.m.length||freeFor(t).length)&&(!q||[t.vs,t.factory,t.importer,t.country,t.request_type].join(' ').toLowerCase().includes(q))).sort(sortT);
+    const list=gon&&S.gz?base.filter(t=>gz(t).k===S.gz):base;
+    const gzf=gon?`<div class="gzf"><span>גזברות:</span>${[['','הכל'],['yes','יש אישור'],['no','אין אישור'],['unk','לא ידוע']].map(([k,l])=>`<button class="btn${S.gz===k?' on':''}" data-gz="${k}">${l} (${k?base.filter(t=>gz(t).k===k).length:base.length})</button>`).join('')}</div>`:'';
     const fc=S.m.length>0;
     const when=t=>{const n=Math.round((parse(t.start_date)-parse(td))/864e5);return n<0?'התחילה':n===0?'היום':n===1?'מחר':`בעוד ${n} ימים`};
     $('main').innerHTML=`<div class="rv">
-      <div class="sum"><h2>${list.length} נסיעות בלי משגיח</h2><span>${rangeTxt}</span>${fc?'<span>רק נסיעות שהמשגיחים שסומנו פנויים בכל ימיהן</span>':''}</div>
-      ${list.length?`<div class="scroll"><table class="tbl stack"><thead><tr><th>מתי</th><th>מתאריך</th><th>עד תאריך</th><th>מפעל</th><th>יבואן</th><th>מדינה</th><th>סוג ביקור</th>${fc?'<th>פנוי לנסיעה</th>':''}<th>מספר</th><th></th></tr></thead><tbody>
-      ${list.map(t=>`<tr><td class="d" style="color:${t.start_date<=td?'var(--red)':'var(--act)'};font-weight:600">${when(t)}</td><td class="d">${esc(fmtY(t.start_date))}</td><td class="d">${esc(fmtY(t.end_date||t.start_date))}</td><td>${esc(t.factory||'—')}</td><td>${esc(t.importer||'—')}</td><td>${esc(t.country||'')}</td><td>${esc(t.request_type||'—')}</td>${fc?`<td style="color:var(--done);font-weight:600">${esc(freeFor(t).join(', '))}</td>`:''}<td class="d"><button class="lk" data-sug="${esc(t.vs)}" title="מי מתאים לנסיעה הזו?">${esc(t.vs)}</button></td><td class="d"><a href="${esc(sfLink(t.vs))}" target="_blank" rel="noopener">לשיבוץ ↗</a></td></tr>`).join('')}
-      </tbody></table></div>`:`<div class="empty">${fc?'אין נסיעה ממתינה שהמשגיחים שסומנו פנויים בכל ימיה':'כל הנסיעות בטווח הזה משובצות'}</div>`}</div>`;
+      <div class="sum"><h2>${list.length} נסיעות בלי משגיח</h2><span>${rangeTxt}</span>${fc?'<span>רק נסיעות שהמשגיחים שסומנו פנויים בכל ימיהן</span>':''}</div>${gzf}
+      ${list.length?`<div class="scroll"><table class="tbl stack"><thead><tr><th>מתי</th>${gon?'<th>גזברות</th>':''}<th>מתאריך</th><th>עד תאריך</th><th>מפעל</th><th>יבואן</th><th>מדינה</th><th>סוג ביקור</th>${fc?'<th>פנוי לנסיעה</th>':''}<th>מספר</th><th></th></tr></thead><tbody>
+      ${list.map(t=>`<tr><td class="d" style="color:${t.start_date<=td?'var(--red)':'var(--act)'};font-weight:600">${when(t)}</td>${gon?`<td class="d">${gzTag(t)}</td>`:''}<td class="d">${esc(fmtY(t.start_date))}</td><td class="d">${esc(fmtY(t.end_date||t.start_date))}</td><td>${esc(t.factory||'—')}</td><td>${esc(t.importer||'—')}</td><td>${esc(t.country||'')}</td><td>${esc(t.request_type||'—')}</td>${fc?`<td style="color:var(--done);font-weight:600">${esc(freeFor(t).join(', '))}</td>`:''}<td class="d"><button class="lk" data-sug="${esc(t.vs)}" title="מי מתאים לנסיעה הזו?">${esc(t.vs)}</button></td><td class="d"><a href="${esc(sfLink(t.vs))}" target="_blank" rel="noopener">לשיבוץ ↗</a></td></tr>`).join('')}
+      </tbody></table></div>`:`<div class="empty">${fc?'אין נסיעה ממתינה שהמשגיחים שסומנו פנויים בכל ימיה':gon&&S.gz&&base.length?'אין נסיעות ממתינות במצב הגזברות שנבחר':'כל הנסיעות בטווח הזה משובצות'}</div>`}</div>`;
     return;
   }
   if(cur()==='free'){
@@ -733,7 +752,7 @@ function card(t){
   const st=status(t),who=(t.mashgichim||[]).join(', ');
   const dates=t.start_date===(t.end_date||t.start_date)?fmt(t.start_date):`${fmt(t.start_date)} – ${fmt(t.end_date)}`;
   const sf=!who&&sfLink(t.vs)?`<a class="sf" href="${esc(sfLink(t.vs))}" target="_blank" rel="noopener">לשיבוץ בסיילספורס ↗</a>`:'';
-  return `<div class="card b-${st}"><button class="cb" data-vs="${esc(t.vs)}"><span class="f${who?'':' un'}">${esc(who||'לא שובץ משגיח')}</span><span class="who">${esc(t.factory||'—')}</span><span class="m">${esc(t.vs)} · ${esc(t.importer||'')}</span><span class="m">${esc(dates)}</span></button>${sf}</div>`;
+  return `<div class="card b-${st}"><button class="cb" data-vs="${esc(t.vs)}"><span class="f${who?'':' un'}">${esc(who||'לא שובץ משגיח')}</span><span class="who">${esc(t.factory||'—')}</span><span class="m">${esc(t.vs)} · ${esc(t.importer||'')}</span><span class="m">${esc(dates)}</span>${st==='un'&&GZ_ON()?`<span class="m">${gzTag(t,1)}</span>`:''}</button>${sf}</div>`;
 }
 const fmt=s=>{if(!s)return '';const d=parse(s);return `${d.getDate()}/${d.getMonth()+1}`};
 function renderWeek(){
@@ -759,10 +778,11 @@ function openTrip(vs){
   <h2>${esc(t.factory||t.vs)}</h2>
   <dl>${row('מספר אישור',t.vs)}${row('יבואן',t.importer)}${row('מדינה',t.country)}${row('סוג בקשה',t.request_type)}${row('כשרות',t.kashrut)}
   ${row('תאריכים',t.start_date===(t.end_date||t.start_date)?fmt(t.start_date)+' ('+hebDate(parse(t.start_date))+')':`${fmt(t.start_date)} – ${fmt(t.end_date)}`)}
-  <dt>משגיח</dt><dd style="${(t.mashgichim||[]).length?'':'color:var(--red);font-weight:600'}">${esc((t.mashgichim||[]).join(', ')||'לא שובץ')}</dd></dl>
+  <dt>משגיח</dt><dd style="${(t.mashgichim||[]).length?'':'color:var(--red);font-weight:600'}">${esc((t.mashgichim||[]).join(', ')||'לא שובץ')}</dd>${GZ_ON()?`<dt>גזברות</dt><dd>${gzTag(t)} <small style="color:var(--mut)">${esc(gz(t).by)}</small></dd>`:''}</dl>
   ${sfLink(t.vs)?`<a class="btn${(t.mashgichim||[]).length?'':' pri'}" style="text-align:center;text-decoration:none" href="${esc(sfLink(t.vs))}" target="_blank" rel="noopener">${(t.mashgichim||[]).length?'פתיחה בסיילספורס':'לשיבוץ בסיילספורס'} ↗</a>`:''}
   <label>מצב (שינוי ידני)<br><select id="so" style="width:100%"><option value="">אוטומטי לפי התאריכים</option>
    <option value="done">הסתיים (לפני הזמן)</option><option value="cancelled">בוטל</option></select></label>
+  ${GZ_ON()?`<label>אישור גזברות (סימון ידני, עד הדוח הבא מסיילספורס)<br><select id="sg" style="width:100%"><option value="keep">ללא שינוי</option><option value="yes">יש אישור</option><option value="no">אין אישור</option>${t.gizbarut_manual?'<option value="">ביטול הסימון הידני</option>':''}</select></label>`:''}
   <label>הערה<br><textarea id="sn" rows="3" style="width:100%">${esc(t.note||'')}</textarea></label>
   <div class="row"><button class="btn pri" id="sv">שמירה</button><span class="err" id="serr"></span></div>`;
   $('so').value=t.status_override||'';
@@ -770,9 +790,10 @@ function openTrip(vs){
   $('xc').onclick=close;
   $('sv').onclick=async()=>{
     const upd={status_override:$('so').value||null,note:$('sn').value.trim()||null};
-    if(LOCAL){const e=localEdits();e[vs]=upd;try{localStorage.setItem('medits',JSON.stringify(e))}catch(x){}}
+    if($('sg')&&$('sg').value!=='keep')upd.gizbarut_manual=$('sg').value||null;
+    if(LOCAL){if('gizbarut_manual' in upd)upd.gizbarut_manual_at=new Date().toISOString();const e=localEdits();e[vs]={...e[vs],...upd};try{localStorage.setItem('medits',JSON.stringify(e))}catch(x){}}
     else{const {error}=await sb.from('trips').update(upd).eq('vs',vs);if(error){$('serr').textContent='שמירה נכשלה: '+error.message;return}}
-    Object.assign(t,upd);close();render();
+    Object.assign(t,upd);if('gizbarut_manual' in upd&&!LOCAL)t.gizbarut_manual_at=new Date().toISOString();close();render();
   };
 }
 function close(){$('dlg').classList.add('hide')}
@@ -787,6 +808,7 @@ document.addEventListener('keydown',e=>{
 $('main').addEventListener('click',e=>{
   const k=e.target.closest('[data-go]');if(k){S.rf=k.dataset.a;S.rt=k.dataset.b;S.sec='asg';S.aview=k.dataset.go;S.m=[];fillMash();save();go();return}
   const sg=e.target.closest('[data-sug]');if(sg){e.preventDefault();const t=S.trips.find(x=>x.vs===sg.dataset.sug);if(t){S.rf=t.start_date;S.rt=t.end_date||t.start_date;S.imp=(t.factory||'').trim();$('imp').value=S.imp;S.sec='asg';S.aview='sug';save();go()}return}
+  const gf=e.target.closest('[data-gz]');if(gf){S.gz=gf.dataset.gz;render();return}
   const b=e.target.closest('[data-vs]');if(b){openTrip(b.dataset.vs);return}
   const mm=e.target.closest('[data-m]');if(mm){S.m=[mm.dataset.m];fillMash();S.date=parse(mm.dataset.d);S.view='day';save();go();return}
   const m=e.target.closest('.more,.cell,[data-day]');if(m){S.date=parse(m.dataset.d||m.dataset.day);S.view='day';save();go()}
